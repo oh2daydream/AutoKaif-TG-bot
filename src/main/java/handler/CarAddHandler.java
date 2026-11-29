@@ -5,7 +5,7 @@ import service.CarService;
 
 import java.time.Year;
 
-public class CarAddHandler {
+public class CarAddHandler implements DialogHandler {
     private final CarService carService;
     private final long userId;
     private boolean active = false;

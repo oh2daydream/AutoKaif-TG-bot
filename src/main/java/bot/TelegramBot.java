@@ -6,6 +6,8 @@ import org.telegram.telegrambots.bots.TelegramLongPollingBot;
 import org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery;
 import org.telegram.telegrambots.meta.api.methods.commands.SetMyCommands;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
+import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageText;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
 import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.api.objects.commands.BotCommand;
 import org.telegram.telegrambots.meta.api.objects.commands.scope.BotCommandScopeDefault;
@@ -44,12 +46,13 @@ public class TelegramBot extends TelegramLongPollingBot {
         long chatId;
         long userId;
         String userInput;
+        Integer callbackMessageId = null;
 
         if (update.hasCallbackQuery()) {
             chatId = update.getCallbackQuery().getMessage().getChatId();
             userId = update.getCallbackQuery().getFrom().getId();
             userInput = update.getCallbackQuery().getData();
-
+            callbackMessageId = update.getCallbackQuery().getMessage().getMessageId();
             answerCallBack(update.getCallbackQuery().getId());
         } else if (update.hasMessage() && update.getMessage().hasText()) {
             chatId = update.getMessage().getChatId();
@@ -61,33 +64,47 @@ public class TelegramBot extends TelegramLongPollingBot {
 
         String responseText = botHandler.handleMessage(userId, userInput);
 
-        sendResponse(chatId, userId, userInput.trim(), responseText);
+        sendResponse(chatId, userId, userInput.trim(), responseText, callbackMessageId);
     }
 
-    private void sendResponse(long chatId, long userId, String command, String text) {
-        SendMessage message = new SendMessage();
-        message.setChatId(String.valueOf(chatId));
-        message.setText(text);
-
-        if (botHandler.isDialogActive(userId)) {
-            message.setReplyMarkup(KeyboardFactory.getCancelKeyboard());
-        } else if (botHandler.getActiveCar(userId) == null) {
-            message.setReplyMarkup(KeyboardFactory.getEmptyGarageKeyboard());
-        } else if ("/garage".equalsIgnoreCase(command)) {
-            List<Car> cars = botHandler.getUserCars(userId);
-            if (!cars.isEmpty()) {
-                message.setReplyMarkup(KeyboardFactory.getGarageInlineKeyboard(cars, botHandler.getActiveCar(userId)));
-            } else {
-                message.setReplyMarkup(KeyboardFactory.getEmptyGarageKeyboard());
-            }
-        } else {
-            message.setReplyMarkup(KeyboardFactory.getMainMenuKeyboard());
-        }
+    private void sendResponse(long chatId, long userId, String command, String text, Integer editMessageId) {
+        InlineKeyboardMarkup markup = resolveInlineKeyboard(userId, command);
         try {
-            execute(message);
+            if (editMessageId != null) {
+                EditMessageText edit = new EditMessageText();
+                edit.setChatId(String.valueOf(chatId));
+                edit.setMessageId(editMessageId);
+                edit.setText(text);
+                edit.setReplyMarkup(markup);
+                execute(edit);
+            } else {
+                SendMessage message = new SendMessage(String.valueOf(chatId), text);
+                message.setReplyMarkup(markup);
+                execute(message);
+            }
         } catch (TelegramApiException e) {
-            System.err.println("❌ Ошибка отправки сообщения в Telegram: " + e.getMessage());
+            System.err.println("❌ Ошибка отправки/обновления сообщения: " + e.getMessage());
         }
+    }
+
+    private InlineKeyboardMarkup resolveInlineKeyboard(long userId, String command) {
+        String cmd = command.split("\\s+")[0].toLowerCase();
+        if (botHandler.isDialogActive(userId)) {
+            return KeyboardFactory.getCancelKeyboard();
+            }
+        if (botHandler.getActiveCar(userId) == null) {
+            return KeyboardFactory.getEmptyGarageKeyboard();
+            }
+        if ("/garage".equals(cmd) || "/deletecar".equals(cmd)) {
+            List<Car> cars = botHandler.getUserCars(userId);
+            return cars.isEmpty()
+                    ? KeyboardFactory.getEmptyGarageKeyboard()
+                    : KeyboardFactory.getGarageInlineKeyboard(cars, botHandler.getActiveCar(userId));
+        }
+        if ("/history".equals(cmd) || "/deleterefuel".equals(cmd)) {
+            return KeyboardFactory.getHistoryInlineKeyboard(botHandler.getActiveCarRefuelings(userId));
+        }
+        return KeyboardFactory.getMainMenuKeyboard();
     }
 
     private void answerCallBack(String callBackId) {

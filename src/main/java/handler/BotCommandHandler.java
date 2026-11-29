@@ -17,8 +17,7 @@ public class BotCommandHandler {
     private final RefuelingService refuelingService;
     private final CarService carService;
 
-    private final Map<Long, CarAddHandler> carDialogs = new ConcurrentHashMap<>();
-    private final Map<Long, RefuelingAddHandler> refuelDialogs = new ConcurrentHashMap<>();
+    private final Map<Long, DialogHandler> activeDialogs = new ConcurrentHashMap<>();
 
     public BotCommandHandler(RefuelingService refuelingService, CarService carService) {
         this.refuelingService = refuelingService;
@@ -31,23 +30,18 @@ public class BotCommandHandler {
         }
         String message = input.trim();
         if ("/cancel".equalsIgnoreCase(message)) {
-            boolean wasActive = carDialogs.remove(userId) != null | refuelDialogs.remove(userId) != null;
-            return wasActive ? "❌ Действие отменено." : "Нет активных действий для отмены.";
-
-        }
-        if (carDialogs.containsKey(userId)) {
-            CarAddHandler handler = carDialogs.get(userId);
-            String response = handler.handle(message);
-            if (!handler.isActive()) {
-                carDialogs.remove(userId);
+            DialogHandler dialog = activeDialogs.remove(userId);
+            if (dialog != null) {
+                dialog.reset();
+                return "❌ Действие отменено.";
             }
-            return response;
+            return "Нет активных действий для отмены.";
         }
-        if (refuelDialogs.containsKey(userId)) {
-            RefuelingAddHandler handler = refuelDialogs.get(userId);
-            String response = handler.handle(message);
-            if (!handler.isActive()) {
-                refuelDialogs.remove(userId);
+        DialogHandler activeDialog = activeDialogs.get(userId);
+        if (activeDialog != null) {
+            String response = activeDialog.handle(message);
+            if (!activeDialog.isActive()) {
+                activeDialogs.remove(userId);
             }
             return response;
         }
@@ -72,8 +66,10 @@ public class BotCommandHandler {
                         "Для выхода напишите 'exit'.";
             case "/addcar":
                 CarAddHandler carHandler = new CarAddHandler(carService, userId);
-                carDialogs.put(userId, carHandler);
+                activeDialogs.put(userId, carHandler);
                 return carHandler.start();
+            case "/deletecar":
+                return handleDeleteCar(userId, tokens);
             case "/garage":
                 return buildGarageMessage(userId);
             case "/select":
@@ -87,8 +83,10 @@ public class BotCommandHandler {
                     return "⚠️ В вашем гараже нет машин! Сначала добавьте авто через /addcar.";
                 }
                 RefuelingAddHandler refuelHandler = new RefuelingAddHandler(refuelingService, carService);
-                refuelDialogs.put(userId, refuelHandler);
+                activeDialogs.put(userId, refuelHandler);
                 return refuelHandler.start(carForRefuel);
+            case "/deleterefuel":
+                return handleDeleteRefueling(userId, tokens);
             case "/stats":
                 return buildStatsMessage(userId);
             case "/history":
@@ -229,7 +227,50 @@ public class BotCommandHandler {
     }
 
     public boolean isDialogActive(long userId) {
-        return carDialogs.containsKey(userId) || refuelDialogs.containsKey(userId);
+        return activeDialogs.containsKey(userId);
+    }
+
+    public List<Refueling> getActiveCarRefuelings(long userId) {
+        Car activeCar = carService.getActiveCar(userId);
+        return activeCar != null ? refuelingService.getAllRefuelingsByCarId(activeCar.getId()) : List.of();
+    }
+
+    private String handleDeleteCar(long userId, String[] tokens) {
+        List<Car> cars = carService.getCarsByUserId(userId);
+        if (cars.isEmpty()) return "Гараж пуст.";
+        if (tokens.length < 2) return "Укажите номер авто. Пример: /deletecar 1";
+        String arg = tokens[1].trim();
+        UUID targetId = null;
+        if (arg.matches("\\d+")) {
+            int idx = Integer.parseInt(arg);
+            if (idx >= 1 && idx <= cars.size()) targetId = cars.get(idx - 1).getId();
+        } else {
+            try { targetId = UUID.fromString(arg); } catch (IllegalArgumentException ignored) {}
+        }
+        if (targetId != null && carService.deleteCar(userId, targetId)) {
+            return "Автомобиль и его история заправок удалены";
+        }
+        return "❌ Автомобиль не найден.";
+    }
+
+    private String handleDeleteRefueling(long userId, String[] tokens) {
+        Car activeCar = carService.getActiveCar(userId);
+        if (activeCar == null) return "Гараж пуст.";
+        List<Refueling> records = refuelingService.getAllRefuelingsByCarId(activeCar.getId());
+        if (records.isEmpty()) return "Журнал справок пуст.";
+        if (tokens.length < 2) return "Укажите номер чека. Пример: /deleterefuel 1";
+        String arg = tokens[1].trim();
+        UUID targetId = null;
+        if (arg.matches("\\d+")) {
+            int idx = Integer.parseInt(arg);
+            if (idx >= 1 && idx <= records.size()) targetId = records.get(idx - 1).getId();
+        } else {
+            try { targetId = UUID.fromString(arg); } catch (IllegalArgumentException ignored) {}
+        }
+        if (targetId != null && refuelingService.deleteRefueling(activeCar.getId(), targetId)) {
+            return "Запись о заправке удалена.";
+        }
+        return "❌ Чек не найден.";
     }
 
     public Car getActiveCar(long userId) {
