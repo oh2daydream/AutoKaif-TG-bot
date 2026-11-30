@@ -1,33 +1,45 @@
 package model;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 
 import java.time.LocalDate;
 import java.util.UUID;
 @Entity
 @Table(name = "maintenance")
 public class Maintenance {
+    @Id
+    @Column(name = "id", nullable = false)
     private UUID id;
+
+    @Column(name = "car_id", nullable = false)
     private UUID carId;
-    private int mileage;
-    private double cost;
-    private String note;
-    private LocalDate date;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "type", nullable = false)
     private MaintenanceType type;
+
+    @Column(name = "maintenance_date", nullable = false)
+    private LocalDate date;
+
+    @Column(name = "mileage", nullable = false)
+    private int mileage;
+
+    @Column(name = "cost", nullable = false)
+    private double cost;
+
+    @Column(name = "note", length = 500)
+    private String note;
 
     protected Maintenance(){}
 
-    public Maintenance(UUID id, UUID carId, MaintenanceType type, int mileage, double cost, String note){
-        this.id = id;
+    public Maintenance(UUID id, UUID carId, MaintenanceType type, LocalDate date, int mileage, double cost, String note){
+        this.id = (id != null) ? id : UUID.randomUUID();
         this.carId = carId;
         this.type = type;
+        this.date = date;
         this.mileage = mileage;
         this.cost = cost;
         this.note = note;
     }
-
     public UUID getId(){ return id; }
 
     public UUID getCarId(){ return carId; }
@@ -41,4 +53,6 @@ public class Maintenance {
     public MaintenanceType getType() { return type; }
 
     public LocalDate getDate() { return date; }
+
+
 }

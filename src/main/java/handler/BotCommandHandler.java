@@ -11,18 +11,27 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-import static org.apache.commons.lang3.StringUtils.isNumeric;
+import model.Maintenance;
+import model.MaintenanceDue;
+import service.MaintenanceService;
+import java.time.format.DateTimeFormatter;
 
 public class BotCommandHandler {
     private final RefuelingService refuelingService;
     private final CarService carService;
+    private final MaintenanceService maintenanceService;
 
     private final Map<Long, CarAddHandler> carDialogs = new ConcurrentHashMap<>();
     private final Map<Long, RefuelingAddHandler> refuelDialogs = new ConcurrentHashMap<>();
+    private final Map<Long, MaintenanceAddHandler> maintenanceDialogs = new ConcurrentHashMap<>();
 
-    public BotCommandHandler(RefuelingService refuelingService, CarService carService) {
+    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+
+    public BotCommandHandler(RefuelingService refuelingService, CarService carService,
+                             MaintenanceService maintenanceService) {
         this.refuelingService = refuelingService;
         this.carService = carService;
+        this.maintenanceService = maintenanceService;
     }
 
     public String handleMessage(long userId, String input) {
@@ -31,7 +40,7 @@ public class BotCommandHandler {
         }
         String message = input.trim();
         if ("/cancel".equalsIgnoreCase(message)) {
-            boolean wasActive = carDialogs.remove(userId) != null | refuelDialogs.remove(userId) != null;
+            boolean wasActive = carDialogs.remove(userId) != null | refuelDialogs.remove(userId) != null | maintenanceDialogs.remove(userId) != null;
             return wasActive ? "❌ Действие отменено." : "Нет активных действий для отмены.";
 
         }
@@ -48,6 +57,14 @@ public class BotCommandHandler {
             String response = handler.handle(message);
             if (!handler.isActive()) {
                 refuelDialogs.remove(userId);
+            }
+            return response;
+        }
+        if (maintenanceDialogs.containsKey(userId)) {
+            MaintenanceAddHandler handler = maintenanceDialogs.get(userId);
+            String response = handler.handle(message);
+            if (!handler.isActive()) {
+                maintenanceDialogs.remove(userId);
             }
             return response;
         }
@@ -69,6 +86,9 @@ public class BotCommandHandler {
                         "/refuel - Записать новую заправку\n" +
                         "/stats - Статистика расхода топлива\n" +
                         "/history - Журнал чеков заправок\n" +
+                        "/to_add - Записать ТО\n" +
+                        "/to_next - Что и когда обслуживать\n" +
+                        "/to_history - Журнал ТО\n" +
                         "Для выхода напишите 'exit'.";
             case "/addcar":
                 CarAddHandler carHandler = new CarAddHandler(carService, userId);
@@ -93,6 +113,18 @@ public class BotCommandHandler {
                 return buildStatsMessage(userId);
             case "/history":
                 return buildHistoryMessage(userId);
+            case "/to_add":
+                Car carForMaintenance = carService.getActiveCar(userId);
+                if (carForMaintenance == null) {
+                    return "⚠️ В вашем гараже нет машин! Сначала добавьте авто через /addcar.";
+                }
+                MaintenanceAddHandler maintenanceHandler = new MaintenanceAddHandler(maintenanceService, carService);
+                maintenanceDialogs.put(userId, maintenanceHandler);
+                return maintenanceHandler.start(carForMaintenance);
+            case "/to_next":
+                return buildMaintenanceNextMessage(userId);
+            case "/to_history":
+                return buildMaintenanceHistoryMessage(userId);
             default:
                 return "❓ Неизвестная команда. Введите /help для просмотра списка доступных действий.";
         }
@@ -228,8 +260,46 @@ public class BotCommandHandler {
         return sb.toString();
     }
 
+    private String buildMaintenanceNextMessage(long userId) {
+        Car activeCar = carService.getActiveCar(userId);
+        if (activeCar == null) {
+            return "Гараж пуст. Сначала зарегистрируйте автомобиль через /addcar";
+        }
+        List<MaintenanceDue> list = maintenanceService.getUpcoming(
+                activeCar.getId(), activeCar.getCurrentMileage());
+        if (list.isEmpty()) {
+            return "Пока нет данных по ТО. Добавьте первую запись через /to_add";
+        }
+
+        StringBuilder sb = new StringBuilder("🔧 БЛИЖАЙШЕЕ ТО: ")
+                .append(activeCar.getBrand()).append(" ").append(activeCar.getModel()).append("\n");
+        for (MaintenanceDue d : list) {
+            sb.append(d).append("\n");
+        }
+        return sb.toString();
+    }
+
+    private String buildMaintenanceHistoryMessage(long userId) {
+        Car activeCar = carService.getActiveCar(userId);
+        if (activeCar == null) {
+            return "Гараж пуст. Сначала зарегистрируйте автомобиль через /addcar";
+        }
+        List<Maintenance> records = maintenanceService.getHistory(activeCar.getId());
+        if (records.isEmpty()) {
+            return "Журнал ТО автомобиля [" + activeCar.getBrand() + " " + activeCar.getModel() + "] пуст.";
+        }
+        StringBuilder sb = new StringBuilder("📋 ЖУРНАЛ ТО:\n");
+        for (Maintenance m : records) {
+            sb.append(String.format("• %s: %s, %d км, %.2f ₽%s\n",
+                    m.getDate().format(DATE_FMT), m.getType().getTitle(),
+                    m.getMileage(), m.getCost(),
+                    m.getNote() == null ? "" : " (" + m.getNote() + ")"));
+        }
+        return sb.toString();
+    }
+
     public boolean isDialogActive(long userId) {
-        return carDialogs.containsKey(userId) || refuelDialogs.containsKey(userId);
+        return carDialogs.containsKey(userId) || refuelDialogs.containsKey(userId) || maintenanceDialogs.containsKey(userId);
     }
 
     public Car getActiveCar(long userId) {

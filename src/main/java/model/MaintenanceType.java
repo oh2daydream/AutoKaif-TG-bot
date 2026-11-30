@@ -16,8 +16,8 @@ public enum MaintenanceType {
     OTHER        ("📝 Другое",            null,   null);
 
     private final String title;
-    private final Integer defaultIntervalKm;
-    private final Integer defaultIntervalMonths;
+    private final int defaultIntervalKm;
+    private final int defaultIntervalMonths;
 
     MaintenanceType(String title, Integer km, Integer months) {
         this.title = title;
@@ -30,6 +30,6 @@ public enum MaintenanceType {
     public Integer getDefaultIntervalMonths() { return defaultIntervalMonths; }
 
     public boolean isTrackable() {
-        return defaultIntervalKm != null || defaultIntervalMonths != null;
+        return defaultIntervalKm != 0 || defaultIntervalMonths != 0;
     }
 }
