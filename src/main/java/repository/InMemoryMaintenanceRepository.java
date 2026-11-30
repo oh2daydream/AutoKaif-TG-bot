@@ -12,7 +12,8 @@ public class InMemoryMaintenanceRepository implements MaintenanceRepository {
     @Override
     public void save(Maintenance maintenance) {
         if (maintenance != null) {
-            storage.put(maintenance.getId(), maintenance);
+            UUID id = maintenance.getId() != null ? maintenance.getId() : UUID.randomUUID();
+            storage.put(id, maintenance);
         }
     }
 
@@ -34,7 +35,6 @@ public class InMemoryMaintenanceRepository implements MaintenanceRepository {
                 result.add(m);
             }
         }
-        // новые записи первыми, удобно для истории
         result.sort(Comparator.comparing(Maintenance::getDate).reversed());
         return result;
     }
