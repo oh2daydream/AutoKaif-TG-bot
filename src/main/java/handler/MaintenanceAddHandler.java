@@ -133,7 +133,7 @@ public class MaintenanceAddHandler {
                                     "• Работа: %s\n" +
                                     "• Пробег: %d км\n" +
                                     "• Стоимость: %.2f ₽%s\n",
-                            savedTitle, savedMileage, savedCost, formatNext(due)) + "Заметка: " + note;
+                            savedTitle, savedMileage, savedCost, formatNext(due)) + "• Заметка: " + note;
                 } catch (IllegalArgumentException e) {
                     reset();
                     return "⚠️ Не удалось сохранить: " + e.getMessage();
