@@ -104,7 +104,7 @@ public class MaintenanceAddHandler {
                     }
                     this.cost = inputCost;
                     this.step++;
-                    return "Шаг 3 из 4: Введите стоимость в рублях (или «-», чтобы пропустить):";
+                    return "Шаг 4 из 4: Введите заметку:";
                 } catch (NumberFormatException e) {
                     return "⚠️ Стоимость должна быть числом. Попробуйте снова:";
                 }

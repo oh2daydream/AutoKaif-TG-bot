@@ -30,6 +30,6 @@ public enum MaintenanceType {
     public Integer getDefaultIntervalMonths() { return defaultIntervalMonths; }
 
     public boolean isTrackable() {
-        return defaultIntervalKm != 0 || defaultIntervalMonths != 0;
+        return defaultIntervalKm != null || defaultIntervalMonths != null;
     }
 }
