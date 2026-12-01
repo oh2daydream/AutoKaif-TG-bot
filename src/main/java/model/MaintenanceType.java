@@ -16,8 +16,8 @@ public enum MaintenanceType {
     OTHER        ("📝 Другое",            null,   null);
 
     private final String title;
-    private final int defaultIntervalKm;
-    private final int defaultIntervalMonths;
+    private final Integer defaultIntervalKm;
+    private final Integer defaultIntervalMonths;
 
     MaintenanceType(String title, Integer km, Integer months) {
         this.title = title;
