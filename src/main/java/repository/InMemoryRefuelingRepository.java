@@ -34,5 +34,10 @@ public class InMemoryRefuelingRepository implements RefuelingRepository {
         }
         return carRefueling;
     }
+
+    @Override
+    public boolean deleteByID(UUID id) {
+        return storage.remove(id) != null;
+    }
 }
 
