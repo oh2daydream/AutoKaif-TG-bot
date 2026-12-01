@@ -310,4 +310,11 @@ public class BotCommandHandler {
     public List<Car> getUserCars(long userId) {
         return carService.getCarsByUserId(userId);
     }
+    public List<Refueling> getActiveCarRefuelings(long userId) {
+        Car car = carService.getActiveCar(userId);
+        if (car == null) {
+            return List.of();
+        }
+        return refuelingService.getAllRefuelingsByCarId(car.getId());
+    }
 }
