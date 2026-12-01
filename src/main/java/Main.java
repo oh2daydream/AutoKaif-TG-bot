@@ -18,13 +18,13 @@ public class Main {
         SessionFactory sessionFactory = HibernateUtil.buildSessionFactory(dbUrl, dbUser, dbPassword);
 
 
-        //CarRepository carRepository = new PostgresCarRepository(sessionFactory);
-        //RefuelingRepository refuelingRepository = new PostgresRefuelingRepository(sessionFactory);
-        //MaintenanceRepository maintenanceRepository = new PostgresMaintenanceRepository(sessionFactory);
+        CarRepository carRepository = new PostgresCarRepository(sessionFactory);
+        RefuelingRepository refuelingRepository = new PostgresRefuelingRepository(sessionFactory);
+        MaintenanceRepository maintenanceRepository = new PostgresMaintenanceRepository(sessionFactory);
 
-        CarRepository carRepository = new InMemoryCarRepository();
-        RefuelingRepository refuelingRepository = new InMemoryRefuelingRepository();
-        MaintenanceRepository maintenanceRepository = new InMemoryMaintenanceRepository();
+//        CarRepository carRepository = new InMemoryCarRepository();
+//        RefuelingRepository refuelingRepository = new InMemoryRefuelingRepository();
+//        MaintenanceRepository maintenanceRepository = new InMemoryMaintenanceRepository();
 
         CarService carService = new CarService(carRepository);
         RefuelingService refuelingService = new RefuelingService(refuelingRepository);
