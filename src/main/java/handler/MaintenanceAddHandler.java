@@ -132,8 +132,8 @@ public class MaintenanceAddHandler {
                     return String.format("✅ ТО сохранено!\n" +
                                     "• Работа: %s\n" +
                                     "• Пробег: %d км\n" +
-                                    "• Стоимость: %.2f ₽%s",
-                            savedTitle, savedMileage, savedCost, formatNext(due));
+                                    "• Стоимость: %.2f ₽%s\n",
+                            savedTitle, savedMileage, savedCost, formatNext(due)) + "Заметка: " + note;
                 } catch (IllegalArgumentException e) {
                     reset();
                     return "⚠️ Не удалось сохранить: " + e.getMessage();
