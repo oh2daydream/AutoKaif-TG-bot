@@ -234,4 +234,12 @@ public class RefuelingService {
         return stats;
     }
 
+    public boolean deleteRefueling(UUID carId, UUID refuelingId) {
+        Refueling refueling = repository.findById(refuelingId);
+        if (refueling == null || !refueling.getCarId().equals(carId)) {
+            return false;
+        }
+        return repository.deleteByID(refuelingId);
+    }
+
 }

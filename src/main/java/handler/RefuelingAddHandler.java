@@ -7,7 +7,7 @@ import service.RefuelingService;
 
 import java.time.LocalDate;
 
-public class RefuelingAddHandler {
+public class RefuelingAddHandler implements DialogHandler {
     private final CarService carService;
     private final RefuelingService refuelingService;
     private boolean active = false;

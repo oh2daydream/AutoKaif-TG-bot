@@ -1,6 +1,7 @@
 package bot;
 
 import model.Car;
+import model.Refueling;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboardMarkup;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboardRemove;
@@ -15,45 +16,52 @@ public class KeyboardFactory {
     public static InlineKeyboardMarkup getGarageInlineKeyboard(List<Car> cars, Car activeCar) {
         InlineKeyboardMarkup markup = new InlineKeyboardMarkup();
         List<List<InlineKeyboardButton>> rows = new ArrayList<>();
-        InlineKeyboardButton buttonAddCar = new InlineKeyboardButton();
-        buttonAddCar.setText("Добавить машину");
+        InlineKeyboardButton buttonAddCar = new InlineKeyboardButton("➕ Добавить машину");
         buttonAddCar.setCallbackData("/addcar");
         rows.add(List.of(buttonAddCar));
+
         for (int i = 0; i < cars.size(); i++) {
             Car car = cars.get(i);
-            InlineKeyboardButton button = new InlineKeyboardButton();
-
             boolean isCurrent = activeCar != null && activeCar.getId().equals(car.getId());
             String prefix = isCurrent ? "⭐️ " : "🚗 ";
 
-            button.setText(prefix + (i + 1) + "." + car.getBrand() + " " + car.getModel());
-            button.setCallbackData("/select " + (i + 1));
+            InlineKeyboardButton selectBtn = new InlineKeyboardButton(prefix + (i + 1) + ". " + car.getBrand() + " " + car.getModel());
+            selectBtn.setCallbackData("/select " + (i + 1));
 
-            List<InlineKeyboardButton> row = new ArrayList<>();
-            row.add(button);
-            rows.add(row);
+            InlineKeyboardButton deleteBtn = new InlineKeyboardButton("🗑");
+            deleteBtn.setCallbackData("/deletecar " + (i + 1));
+
+            rows.add(List.of(selectBtn, deleteBtn));
         }
         markup.setKeyboard(rows);
         return markup;
     }
 
-    // Меню для пользователя с пустым гаражом
-    public static ReplyKeyboardMarkup getEmptyGarageKeyboard() {
-        ReplyKeyboardMarkup keyboardMarkup = new ReplyKeyboardMarkup();
-        keyboardMarkup.setResizeKeyboard(true); // Подгоняет размер кнопок под экран
-        keyboardMarkup.setOneTimeKeyboard(false);
-
-        List<KeyboardRow> keyboard = new ArrayList<>();
-        KeyboardRow row = new KeyboardRow();
-
-        // Добавляем только две актуальные команды
-        row.add(new KeyboardButton("/addcar"));
-        row.add(new KeyboardButton("/help"));
-
-        keyboard.add(row);
-        keyboardMarkup.setKeyboard(keyboard);
-        return keyboardMarkup;
+    public static InlineKeyboardMarkup getHistoryInlineKeyboard(List<Refueling> records) {
+        InlineKeyboardMarkup markup = new InlineKeyboardMarkup();
+        List<List<InlineKeyboardButton>> rows = new ArrayList<>();
+        for (int i = 0; i < records.size(); i++) {
+            InlineKeyboardButton delBtn = new InlineKeyboardButton("🗑 Удалить чек №" + (i + 1));
+            delBtn.setCallbackData("/deleterefuel " + (i + 1));
+            rows.add(List.of(delBtn));
+        }
+        InlineKeyboardButton menuBtn = new InlineKeyboardButton("🏠 В меню");
+        menuBtn.setCallbackData("/start");
+        rows.add(List.of(menuBtn));
+        markup.setKeyboard(rows);
+        return markup;
     }
+
+    public static InlineKeyboardMarkup getEmptyGarageKeyboard() {
+        InlineKeyboardButton addBtn = new InlineKeyboardButton("➕ Добавить автомобиль");
+        addBtn.setCallbackData("/addcar");
+        InlineKeyboardButton helpBtn = new InlineKeyboardButton("ℹ️ Помощь");
+        helpBtn.setCallbackData("/help");
+        InlineKeyboardMarkup markup = new InlineKeyboardMarkup();
+        markup.setKeyboard(List.of(List.of(addBtn), List.of(helpBtn)));
+        return markup;
+    }
+
 
     public static ReplyKeyboardMarkup getStartMenuKeyboard() {
         ReplyKeyboardMarkup keyboardMarkup = new ReplyKeyboardMarkup();
@@ -114,18 +122,12 @@ public class KeyboardFactory {
         return keyboardMarkup;
     }
 
-    public static ReplyKeyboardMarkup getCancelKeyboard() {
-        ReplyKeyboardMarkup keyboardMarkup = new ReplyKeyboardMarkup();
-        keyboardMarkup.setResizeKeyboard(true);
-        keyboardMarkup.setOneTimeKeyboard(false);
-
-        List<KeyboardRow> keyboard = new ArrayList<>();
-        KeyboardRow row = new KeyboardRow();
-        row.add(new KeyboardButton("/cancel"));
-        keyboard.add(row);
-
-        keyboardMarkup.setKeyboard(keyboard);
-        return keyboardMarkup;
+    public static InlineKeyboardMarkup getCancelKeyboard() {
+        InlineKeyboardButton cancelBtn = new InlineKeyboardButton("❌ Отмена");
+        cancelBtn.setCallbackData("/cancel");
+        InlineKeyboardMarkup markup = new InlineKeyboardMarkup();
+        markup.setKeyboard(List.of(List.of(cancelBtn)));
+        return markup;
     }
 
     public static ReplyKeyboardRemove removeKeyboard() {
