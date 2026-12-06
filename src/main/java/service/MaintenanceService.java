@@ -1,9 +1,6 @@
 package service;
 
-import model.DueStatus;
-import model.Maintenance;
-import model.MaintenanceDue;
-import model.MaintenanceType;
+import model.*;
 import repository.MaintenanceRepository;
 
 import java.time.LocalDate;
@@ -90,5 +87,17 @@ public class MaintenanceService {
         }
         result.sort(Comparator.comparing(MaintenanceDue::getStatus).reversed());
         return result;
+    }
+    public List<Maintenance> getAllMaintenanceByCarId(UUID carId) {
+        List<Maintenance> carRecords = repository.findByCarId(carId);
+        carRecords.sort(Comparator.comparingInt(Maintenance::getMileage));
+        return carRecords;
+    }
+    public void deleteMaintenance(UUID carId, UUID maintenanceId) {
+        Maintenance maintenance = repository.findById(maintenanceId);
+        if (maintenance == null || !maintenance.getCarId().equals(carId)) {
+            return;
+        }
+        repository.deleteByID(maintenanceId);
     }
 }

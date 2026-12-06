@@ -129,6 +129,8 @@ public class BotCommandHandler {
                 return handleDeleteCar(userId, tokens);
             case "/deleterefuel":
                 return handleDeleteRefuel(userId, tokens);
+            case "/deletemaintenance":
+                return handleDeleteMaintenance(userId, tokens);
             default:
                 return "❓ Неизвестная команда. Введите /help для просмотра списка доступных действий.";
         }
@@ -353,5 +355,21 @@ public class BotCommandHandler {
         }
         refuelingService.deleteRefueling(car.getId(), list.get(index - 1).getId());
         return "🗑 Заправка удалена.";
+    }
+    private String handleDeleteMaintenance(long userId, String[] tokens){
+        Car car = carService.getActiveCar(userId);
+        if (car == null) {
+            return "Гараж пуст. Сначала добавьте автомобиль через /addcar";
+        }
+        List<Maintenance> list = maintenanceService.getAllMaintenanceByCarId(car.getId());
+        if (tokens.length < 2 || !tokens[1].matches("\\d+")) {
+            return "⚠️ Укажите номер ТО из /history. Например: /deletemaintenance 1";
+        }
+        int index = Integer.parseInt(tokens[1]);
+        if (index < 1 || index > list.size()) {
+            return "❌ ТО под номером " + index + " нет. Проверьте список: /history";
+        }
+        maintenanceService.deleteMaintenance(car.getId(), list.get(index - 1).getId());
+        return "🗑 ТО удалено.";
     }
 }
