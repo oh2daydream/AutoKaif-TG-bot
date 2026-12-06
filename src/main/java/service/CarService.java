@@ -73,15 +73,12 @@ public class CarService {
         return carRepository.findById(id);
     }
 
-    public boolean deleteCar(long userId, UUID carId) {
+    public void deleteCar(long userId, UUID carId) {
         Car car = carRepository.findById(carId);
         if (car == null || car.getUserId() != userId) {
-            return false;
+            return;
         }
-        boolean deleted = carRepository.deleteByID(carId);
-        if (deleted) {
-            userActiveCars.remove(userId, carId);
-        }
-        return deleted;
+        carRepository.deleteByID(carId);
+        userActiveCars.remove(userId, carId);
     }
 }

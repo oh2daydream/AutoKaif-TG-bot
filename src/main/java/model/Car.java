@@ -36,6 +36,9 @@ public class Car {
         this.currentMileage = currentMileage;
     }
 
+    public Car(String brand, long userId, String model, int year, double tankCapacity, int currentMileage) {
+    }
+
     //геттеры-----------------------------------------------------------------
     public UUID getId() {
         return id;
