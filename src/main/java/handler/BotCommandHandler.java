@@ -167,7 +167,7 @@ public class BotCommandHandler {
                     .append(" (").append(car.getCurrentMileage()).append(" км)");
 
             if (activeCar != null && activeCar.getId() != null && activeCar.getId().equals(car.getId())) {
-                sb.append(" в­ђпёЏ [РђРљРўРР’Р•Рќ]");
+                sb.append(" ⭐️ [АКТИВЕН]");
             }
             sb.append("\n");
         }
@@ -214,24 +214,24 @@ public class BotCommandHandler {
         }
         FuelStats stats = refuelingService.calculateFuelStats(activeCar);
         if (stats == null) {
-            return "рџ“Љ РСЃС‚РѕСЂРёСЏ Р·Р°РїСЂР°РІРѕРє РґР»СЏ [" + activeCar.getBrand() + " " + activeCar.getModel() + "] РїРѕРєР° РїСѓСЃС‚Р°.\n" +
+            return "📊 История заправок для [" + activeCar.getBrand() + " " + activeCar.getModel() + "] пока пуста.\n" +
                     "Добавьте первый чек через команду /refuel.";
         }
         StringBuilder sb = new StringBuilder();
-        sb.append("рџ“Љ РЎРўРђРўРРЎРўРРљРђ: ").append(activeCar.getBrand()).append(" ").append(activeCar.getModel()).append("\n");
+        sb.append("📊 СТАТИСТИКА: ").append(activeCar.getBrand()).append(" ").append(activeCar.getModel()).append("\n");
         sb.append("━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n");
-        sb.append("в›Ѕ Р—РђРџР РђР’РљР: ").append(stats.totalRefuelings)
+        sb.append("⛽ ЗАПРАВКИ: ").append(stats.totalRefuelings)
                 .append(" (полных: ").append(stats.fullTankCount)
                 .append(", частичных: ").append(stats.partialTankCount).append(")\n");
         if (stats.avgDaysBetweenRefuels > 0) {
-            sb.append(String.format("рџ—“ РџР•Р РРћР”РР§РќРћРЎРўР¬: РІ СЃСЂ. СЂР°Р· РІ %.1f РґРЅ. (РїРѕСЃР»: %d РґРЅ.)\n", stats.avgDaysBetweenRefuels, stats.lastDaysBetweenRefuels));
+            sb.append(String.format("🗓 ПЕРИОДИЧНОСТЬ: в ср. раз в %.1f дн. (посл: %d дн.)\n", stats.avgDaysBetweenRefuels, stats.lastDaysBetweenRefuels));
         }
         if (stats.totalRefuelings >= 2) {
             sb.append(String.format("🛣 НА ОДНОМ БАКЕ: в ср. %.1f км (посл: %d км)\n\n", stats.avgDistance, stats.lastDistance));
         } else {
             sb.append("\n");
         }
-        sb.append("рџ›ў РўРћРџР›РР’Рћ:\n");
+        sb.append("🛢 ТОПЛИВО:\n");
         sb.append(String.format("• Всего залито:  %.2f л (в ср. %.2f л, посл: %.2f л)\n", stats.totalLiters, stats.avgLiters, stats.lastLiters));
         sb.append(String.format("• Цена за литр:  в ср. %.2f ₽ (посл: %.2f ₽)\n\n", stats.avgPricePerLiter, stats.lastPricePerLiter));
         sb.append("💰 РАСХОДЫ:\n");
@@ -276,7 +276,7 @@ public class BotCommandHandler {
             return "Пока нет данных по ТО. Добавьте первую запись через /to_add";
         }
 
-        StringBuilder sb = new StringBuilder("рџ”§ Р‘Р›РР–РђР™РЁР•Р• РўРћ: ")
+        StringBuilder sb = new StringBuilder("\uD83D\uDD27 БЛИЖАЙШЕЕ ТО: ")
                 .append(activeCar.getBrand()).append(" ").append(activeCar.getModel()).append("\n");
         for (MaintenanceDue d : list) {
             sb.append(d).append("\n");
