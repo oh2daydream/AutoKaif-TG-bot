@@ -125,6 +125,10 @@ public class BotCommandHandler {
                 return buildMaintenanceNextMessage(userId);
             case "/to_history":
                 return buildMaintenanceHistoryMessage(userId);
+            case "/deletecar":
+                return handleDeleteCar(userId, tokens);
+            case "/deleterefuel":
+                return handleDeleteRefuel(userId, tokens);
             default:
                 return "❓ Неизвестная команда. Введите /help для просмотра списка доступных действий.";
         }
@@ -316,5 +320,38 @@ public class BotCommandHandler {
             return List.of();
         }
         return refuelingService.getAllRefuelingsByCarId(car.getId());
+    }
+    private String handleDeleteCar(long userId, String[] tokens) {
+        List<Car> cars = carService.getCarsByUserId(userId);
+        if (cars.isEmpty()) {
+            return "Гараж пуст.";
+        }
+        if (tokens.length < 2 || !tokens[1].matches("\\d+")) {
+            return "⚠️ Укажите номер автомобиля. Например: /deletecar 1";
+        }
+        int index = Integer.parseInt(tokens[1]);
+        if (index < 1 || index > cars.size()) {
+            return "❌ Автомобиля под номером " + index + " нет в гараже. Проверьте список: /garage";
+        }
+        Car car = cars.get(index - 1);
+        carService.deleteCar(userId, car.getId());
+        return "🗑 Автомобиль удалён: " + car.getBrand() + " " + car.getModel();
+    }
+
+    private String handleDeleteRefuel(long userId, String[] tokens) {
+        Car car = carService.getActiveCar(userId);
+        if (car == null) {
+            return "Гараж пуст. Сначала добавьте автомобиль через /addcar";
+        }
+        List<Refueling> list = refuelingService.getAllRefuelingsByCarId(car.getId());
+        if (tokens.length < 2 || !tokens[1].matches("\\d+")) {
+            return "⚠️ Укажите номер заправки из /history. Например: /deleterefuel 1";
+        }
+        int index = Integer.parseInt(tokens[1]);
+        if (index < 1 || index > list.size()) {
+            return "❌ Заправки под номером " + index + " нет. Проверьте список: /history";
+        }
+        refuelingService.deleteRefueling(car.getId(), list.get(index - 1).getId());
+        return "🗑 Заправка удалена.";
     }
 }
