@@ -276,7 +276,7 @@ public class BotCommandHandler {
             return "Пока нет данных по ТО. Добавьте первую запись через /to_add";
         }
 
-        StringBuilder sb = new StringBuilder("\uD83D\uDD27 БЛИЖАЙШЕЕ ТО: ")
+        StringBuilder sb = new StringBuilder("БЛИЖАЙШЕЕ ТО: ")
                 .append(activeCar.getBrand()).append(" ").append(activeCar.getModel()).append("\n");
         for (MaintenanceDue d : list) {
             sb.append(d).append("\n");
