@@ -1,6 +1,7 @@
 package repository;
 
 import model.Car;
+import model.Maintenance;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
 import org.hibernate.Transaction;
@@ -50,17 +51,12 @@ public class PostgresCarRepository implements CarRepository {
     }
 
     @Override
-    public boolean deleteByID(UUID id) {
-        try (Session session = sessionFactory.openSession()) {
-            Transaction tx = session.beginTransaction();
+    public void deleteByID(UUID id) {
+        sessionFactory.inTransaction(session -> {
             Car car = session.get(Car.class, id);
-            if (car == null) {
-                tx.rollback();
-                return false;
+            if (car != null) {
+                session.remove(car);
             }
-            session.remove(car);
-            tx.commit();
-            return true;
-        }
+        });
     }
 }

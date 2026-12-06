@@ -38,7 +38,7 @@ public class InMemoryCarRepository implements CarRepository {
     }
 
     @Override
-    public boolean deleteByID(UUID id) {
-        return storage.remove(id) != null;
+    public void deleteByID(UUID id) {
+        storage.remove(id);
     }
 }

@@ -53,7 +53,7 @@ public class InMemoryMaintenanceRepository implements MaintenanceRepository {
     }
 
     @Override
-    public void delete(UUID id) {
+    public void deleteByID(UUID id) {
         storage.remove(id);
     }
 }

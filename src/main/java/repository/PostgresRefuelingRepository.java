@@ -1,5 +1,6 @@
 package repository;
 
+import model.Maintenance;
 import model.Refueling;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
@@ -46,17 +47,12 @@ public class PostgresRefuelingRepository implements RefuelingRepository {
     }
 
     @Override
-    public boolean deleteByID(UUID id) {
-        try (Session session = sessionFactory.openSession()) {
-            Transaction tx = session.beginTransaction();
+    public void deleteByID(UUID id) {
+        sessionFactory.inTransaction(session -> {
             Refueling refueling = session.get(Refueling.class, id);
-            if (refueling == null) {
-                tx.rollback();
-                return false;
+            if (refueling != null) {
+                session.remove(refueling);
             }
-            session.remove(refueling);
-            tx.commit();
-            return true;
-        }
+        });
     }
 }

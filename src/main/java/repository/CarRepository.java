@@ -14,5 +14,5 @@ public interface CarRepository {
 
     List<Car> findByUserId(long userId);
 
-    boolean deleteByID(UUID id);
+    void deleteByID(UUID id);
 }

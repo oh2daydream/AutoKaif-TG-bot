@@ -17,7 +17,7 @@ public class PostgresMaintenanceRepository implements MaintenanceRepository {
     @Override
     public void save(Maintenance maintenance) {
         sessionFactory.inTransaction(session -> {
-            session.merge(maintenance);
+            session.persist(maintenance);
         });
     }
 
@@ -62,7 +62,7 @@ public class PostgresMaintenanceRepository implements MaintenanceRepository {
     }
 
     @Override
-    public void delete(UUID id) {
+    public void deleteByID(UUID id) {
         sessionFactory.inTransaction(session -> {
             Maintenance maintenance = session.get(Maintenance.class, id);
             if (maintenance != null) {

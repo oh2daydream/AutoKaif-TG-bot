@@ -7,7 +7,8 @@ import java.util.UUID;
 @Table(name = "maintenance")
 public class Maintenance {
     @Id
-    @Column(name = "id", nullable = false)
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id", nullable = false, updatable = false)
     private UUID id;
 
     @Column(name = "car_id", nullable = false)
@@ -31,8 +32,7 @@ public class Maintenance {
 
     protected Maintenance(){}
 
-    public Maintenance(UUID id, UUID carId, MaintenanceType type, LocalDate date, int mileage, double cost, String note){
-        this.id = (id != null) ? id : UUID.randomUUID();
+    public Maintenance(UUID carId, MaintenanceType type, LocalDate date, int mileage, double cost, String note){
         this.carId = carId;
         this.type = type;
         this.date = date;

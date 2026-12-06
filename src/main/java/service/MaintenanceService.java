@@ -24,7 +24,7 @@ public class MaintenanceService {
 
     public Maintenance add(UUID carId, MaintenanceType type, LocalDate date, int mileage, double cost, String note){
         Maintenance maintenance = new Maintenance(
-                UUID.randomUUID(), carId, type, date, mileage, cost, note);
+                carId, type, date, mileage, cost, note);
         repository.save(maintenance);
         return maintenance;
     }
@@ -38,7 +38,7 @@ public class MaintenanceService {
     }
 
     public void delete(UUID maintenanceId) {
-        repository.delete(maintenanceId);
+        repository.deleteByID(maintenanceId);
     }
 
     public List<Maintenance> getHistory(UUID carId) {

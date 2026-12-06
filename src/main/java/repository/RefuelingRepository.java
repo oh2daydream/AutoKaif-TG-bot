@@ -14,5 +14,5 @@ public interface RefuelingRepository {
 
     List<Refueling> findByCarID(UUID carId);
 
-    boolean deleteByID(UUID id);
+    void deleteByID(UUID id);
 }
