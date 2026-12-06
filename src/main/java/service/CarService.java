@@ -19,7 +19,7 @@ public class CarService {
 
     //методы-------------------
     public Car registerCar(String brand, long userId, String model, int year, double tankCapacity, int currentMileage) {
-        Car car = new Car(brand, userId, model, year, tankCapacity, currentMileage);
+        Car car = new Car(userId, brand, model, year, tankCapacity, currentMileage);
         Car savedCar = carRepository.save(car);
         return savedCar;
     }
