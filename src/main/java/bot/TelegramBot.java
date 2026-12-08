@@ -2,6 +2,7 @@ package bot;
 
 import handler.BotCommandHandler;
 import model.Car;
+import model.Maintenance;
 import org.telegram.telegrambots.bots.TelegramLongPollingBot;
 import org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery;
 import org.telegram.telegrambots.meta.api.methods.commands.SetMyCommands;
@@ -103,6 +104,9 @@ public class TelegramBot extends TelegramLongPollingBot {
         }
         if ("/history".equals(cmd) || "/deleterefuel".equals(cmd)) {
             return KeyboardFactory.getHistoryInlineKeyboard(botHandler.getActiveCarRefuelings(userId));
+        }
+        if ("/to_history".equals(cmd) || ".deletemaintenance".equals(cmd)) {
+            return KeyboardFactory.getMaintenanceHistoryInlineKeyboard(botHandler.getActiveCarMaintenances(userId));
         }
         return KeyboardFactory.getMainMenuKeyboard();
     }

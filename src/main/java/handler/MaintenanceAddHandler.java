@@ -9,7 +9,7 @@ import service.MaintenanceService;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
-public class MaintenanceAddHandler {
+public class MaintenanceAddHandler implements DialogHandler {
     private final CarService carService;
     private final MaintenanceService maintenanceService;
     private boolean active = false;

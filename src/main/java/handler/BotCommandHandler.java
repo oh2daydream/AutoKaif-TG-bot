@@ -21,9 +21,7 @@ public class BotCommandHandler {
     private final CarService carService;
     private final MaintenanceService maintenanceService;
 
-    private final Map<Long, CarAddHandler> carDialogs = new ConcurrentHashMap<>();
-    private final Map<Long, RefuelingAddHandler> refuelDialogs = new ConcurrentHashMap<>();
-    private final Map<Long, MaintenanceAddHandler> maintenanceDialogs = new ConcurrentHashMap<>();
+    private final Map<Long, DialogHandler> activeDialogs = new ConcurrentHashMap<>();
 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
@@ -40,34 +38,23 @@ public class BotCommandHandler {
         }
         String message = input.trim();
         if ("/cancel".equalsIgnoreCase(message)) {
-            boolean wasActive = carDialogs.remove(userId) != null | refuelDialogs.remove(userId) != null | maintenanceDialogs.remove(userId) != null;
-            return wasActive ? "❌ Действие отменено." : "Нет активных действий для отмены.";
+            DialogHandler dialog = activeDialogs.remove(userId);
+            if (dialog != null) {
+                dialog.reset();
+                return "❌ Действие отменено.";
+            }
+            return "ℹ️ Нет активных действий для отмены.";
+        }
 
-        }
-        if (carDialogs.containsKey(userId)) {
-            CarAddHandler handler = carDialogs.get(userId);
-            String response = handler.handle(message);
-            if (!handler.isActive()) {
-                carDialogs.remove(userId);
+        DialogHandler activeDialog = activeDialogs.get(userId);
+        if (activeDialog != null) {
+            String response = activeDialog.handle(message);
+            if (!activeDialog.isActive()) {
+                activeDialogs.remove(userId);
             }
             return response;
         }
-        if (refuelDialogs.containsKey(userId)) {
-            RefuelingAddHandler handler = refuelDialogs.get(userId);
-            String response = handler.handle(message);
-            if (!handler.isActive()) {
-                refuelDialogs.remove(userId);
-            }
-            return response;
-        }
-        if (maintenanceDialogs.containsKey(userId)) {
-            MaintenanceAddHandler handler = maintenanceDialogs.get(userId);
-            String response = handler.handle(message);
-            if (!handler.isActive()) {
-                maintenanceDialogs.remove(userId);
-            }
-            return response;
-        }
+
         return processCommand(userId, message);
     }
 
@@ -92,7 +79,7 @@ public class BotCommandHandler {
                         "Для отмены текущего действия: /cancel";
             case "/addcar":
                 CarAddHandler carHandler = new CarAddHandler(carService, userId);
-                carDialogs.put(userId, carHandler);
+                activeDialogs.put(userId, carHandler);
                 return carHandler.start();
             case "/garage":
                 return buildGarageMessage(userId);
@@ -107,7 +94,7 @@ public class BotCommandHandler {
                     return "⚠️ В вашем гараже нет машин! Сначала добавьте авто через /addcar.";
                 }
                 RefuelingAddHandler refuelHandler = new RefuelingAddHandler(refuelingService, carService);
-                refuelDialogs.put(userId, refuelHandler);
+                activeDialogs.put(userId, refuelHandler);
                 return refuelHandler.start(carForRefuel);
             case "/stats":
                 return buildStatsMessage(userId);
@@ -119,7 +106,7 @@ public class BotCommandHandler {
                     return "⚠️ В вашем гараже нет машин! Сначала добавьте авто через /addcar.";
                 }
                 MaintenanceAddHandler maintenanceHandler = new MaintenanceAddHandler(maintenanceService, carService);
-                maintenanceDialogs.put(userId, maintenanceHandler);
+                activeDialogs.put(userId, maintenanceHandler);
                 return maintenanceHandler.start(carForMaintenance);
             case "/to_next":
                 return buildMaintenanceNextMessage(userId);
@@ -293,8 +280,10 @@ public class BotCommandHandler {
             return "Журнал ТО автомобиля [" + activeCar.getBrand() + " " + activeCar.getModel() + "] пуст.";
         }
         StringBuilder sb = new StringBuilder("📋 ЖУРНАЛ ТО:\n");
-        for (Maintenance m : records) {
-            sb.append(String.format("• %s: %s, %d км, %.2f ₽%s\n",
+        for (int i=0; i < records.size(); i++) {
+            Maintenance m = records.get(i);
+            sb.append(String.format("%d. %s: %s, %d км, %.2f ₽%s\n",
+                    i + 1,
                     m.getDate().format(DATE_FMT), m.getType().getTitle(),
                     m.getMileage(), m.getCost(),
                     m.getNote() == null ? "" : " (" + m.getNote() + ")"));
@@ -302,7 +291,12 @@ public class BotCommandHandler {
         return sb.toString();
     }
     public boolean isDialogActive(long userId) {
-        return carDialogs.containsKey(userId) || refuelDialogs.containsKey(userId) || maintenanceDialogs.containsKey(userId);
+        return activeDialogs.containsKey(userId);
+    }
+
+    public List<Maintenance> getActiveCarMaintenances(long userId) {
+        Car car = carService.getActiveCar(userId);
+        return car != null ? maintenanceService.getHistory(car.getId()) : List.of();
     }
 
     public Car getActiveCar(long userId) {
@@ -361,13 +355,13 @@ public class BotCommandHandler {
         if (car == null) {
             return "Гараж пуст. Сначала добавьте автомобиль через /addcar";
         }
-        List<Maintenance> list = maintenanceService.getAllMaintenanceByCarId(car.getId());
+        List<Maintenance> list = maintenanceService.getHistory(car.getId());
         if (tokens.length < 2 || !tokens[1].matches("\\d+")) {
-            return "⚠️ Укажите номер ТО из /history. Например: /deletemaintenance 1";
+            return "⚠️ Укажите номер ТО из /to_history. Например: /deletemaintenance 1";
         }
         int index = Integer.parseInt(tokens[1]);
         if (index < 1 || index > list.size()) {
-            return "❌ ТО под номером " + index + " нет. Проверьте список: /history";
+            return "❌ ТО под номером " + index + " нет. Проверьте список: /to_history";
         }
         maintenanceService.deleteMaintenance(car.getId(), list.get(index - 1).getId());
         return "🗑 ТО удалено.";

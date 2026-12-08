@@ -2,6 +2,7 @@ package bot;
 
 import model.Car;
 import model.Refueling;
+import model.Maintenance;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboardMarkup;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboardRemove;
@@ -28,7 +29,7 @@ public class KeyboardFactory {
             InlineKeyboardButton selectBtn = new InlineKeyboardButton(prefix + (i + 1) + ". " + car.getBrand() + " " + car.getModel());
             selectBtn.setCallbackData("/select " + (i + 1));
 
-            InlineKeyboardButton deleteBtn = new InlineKeyboardButton("🗑");
+            InlineKeyboardButton deleteBtn = new InlineKeyboardButton("🗑 Удалить машину");
             deleteBtn.setCallbackData("/deletecar " + (i + 1));
 
             rows.add(List.of(selectBtn, deleteBtn));
@@ -113,13 +114,39 @@ public class KeyboardFactory {
         row4.add(statsBtn);
         row4.add(historyBtn);
 
+        InlineKeyboardButton toAddBtn = new InlineKeyboardButton("🔧 Записать ТО");
+        toAddBtn.setCallbackData("/to_add");
+
+        InlineKeyboardButton toNextBtn = new InlineKeyboardButton("⏳ Ближайшее ТО");
+        toNextBtn.setCallbackData("/to_next");
+
+        InlineKeyboardButton toHistoryBtn = new InlineKeyboardButton("📋 Журнал ТО");
+        toHistoryBtn.setCallbackData("/to_history");
+
         keyboard.add(row1);
         keyboard.add(row2);
         keyboard.add(row3);
         keyboard.add(row4);
+        keyboard.add(List.of(toAddBtn, toNextBtn));
+        keyboard.add(List.of(toHistoryBtn));
 
         keyboardMarkup.setKeyboard(keyboard);
         return keyboardMarkup;
+    }
+
+    public static InlineKeyboardMarkup getMaintenanceHistoryInlineKeyboard(List<Maintenance> records) {
+        InlineKeyboardMarkup markup = new InlineKeyboardMarkup();
+        List<List<InlineKeyboardButton>> rows = new ArrayList<>();
+        for (int i = 0; i < records.size(); i++) {
+            InlineKeyboardButton delBtn = new InlineKeyboardButton("🗑 Удалить ТО №" + (i + 1));
+            delBtn.setCallbackData("/deletemaintenance " + (i + 1));
+            rows.add(List.of(delBtn));
+        }
+        InlineKeyboardButton menuBtn = new InlineKeyboardButton("🏠 В меню");
+        menuBtn.setCallbackData("/start");
+        rows.add(List.of(menuBtn));
+        markup.setKeyboard(rows);
+        return markup;
     }
 
     public static InlineKeyboardMarkup getCancelKeyboard() {
