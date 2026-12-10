@@ -1,7 +1,10 @@
 package repository;
 
 import model.Car;
+import model.Maintenance;
+import org.hibernate.Session;
 import org.hibernate.SessionFactory;
+import org.hibernate.Transaction;
 
 import java.util.List;
 import java.util.UUID;
@@ -44,6 +47,16 @@ public class PostgresCarRepository implements CarRepository {
     public List<Car> findAll() {
         return sessionFactory.fromTransaction(session -> {
             return session.createSelectionQuery("FROM Car", Car.class).getResultList();
+        });
+    }
+
+    @Override
+    public void deleteByID(UUID id) {
+        sessionFactory.inTransaction(session -> {
+            Car car = session.get(Car.class, id);
+            if (car != null) {
+                session.remove(car);
+            }
         });
     }
 }

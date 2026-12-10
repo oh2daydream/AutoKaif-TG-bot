@@ -1,9 +1,6 @@
 package model;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 
 import java.time.LocalDate;
 import java.util.UUID;
@@ -12,7 +9,8 @@ import java.util.UUID;
 @Table(name = "refuelings")
 public class Refueling {
     @Id
-    @Column(name = "id")
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id", nullable = false, updatable = false)
     private UUID id;
     @Column(name = "car_id", nullable = false)
     private UUID carId;
@@ -30,18 +28,13 @@ public class Refueling {
     protected Refueling() {
     }
 
-    public Refueling(UUID id, UUID carId, int mileage, double liters, double totalCost, LocalDate date, boolean isFullTank) {
-        this.id = id;
+    public Refueling(UUID carId, int mileage, double liters, double totalCost, LocalDate date, boolean isFullTank) {
         this.carId = carId;
         this.mileage = mileage;
         this.liters = liters;
         this.totalCost = totalCost;
         this.date = date;
         this.isFullTank = isFullTank;
-    }
-
-    public Refueling(UUID carId, int mileage, double liters, double totalCost, LocalDate date, boolean isFullTank) {
-        this(UUID.randomUUID(), carId, mileage, liters, totalCost, date, isFullTank);
     }
 
     public UUID getId() {

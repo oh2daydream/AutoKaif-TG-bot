@@ -19,7 +19,7 @@ public class CarService {
 
     //методы-------------------
     public Car registerCar(String brand, long userId, String model, int year, double tankCapacity, int currentMileage) {
-        Car car = new Car(brand, userId, model, year, tankCapacity, currentMileage);
+        Car car = new Car(userId, brand, model, year, tankCapacity, currentMileage);
         Car savedCar = carRepository.save(car);
         return savedCar;
     }
@@ -71,5 +71,14 @@ public class CarService {
 
     public Car getCarById(UUID id) {
         return carRepository.findById(id);
+    }
+
+    public void deleteCar(long userId, UUID carId) {
+        Car car = carRepository.findById(carId);
+        if (car == null || car.getUserId() != userId) {
+            return;
+        }
+        carRepository.deleteByID(carId);
+        userActiveCars.remove(userId, carId);
     }
 }

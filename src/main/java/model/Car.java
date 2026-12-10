@@ -1,9 +1,6 @@
 package model;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 
 import java.util.UUID;
 
@@ -11,7 +8,8 @@ import java.util.UUID;
 @Table(name = "cars")
 public class Car {
     @Id
-    @Column(name = "id", nullable = false)
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id", nullable = false, updatable = false)
     private UUID id;
     @Column(name = "user_id", nullable = false)
     private long userId;
@@ -29,8 +27,7 @@ public class Car {
     protected Car() {
     }
 
-    public Car(UUID id, long userId, String brand, String model, int year, double tankCapacity, int currentMileage) {
-        this.id = (id != null) ? id : UUID.randomUUID();
+    public Car(long userId, String brand, String model, int year, double tankCapacity, int currentMileage) {
         this.userId = userId;
         this.brand = brand;
         this.model = model;
@@ -39,9 +36,6 @@ public class Car {
         this.currentMileage = currentMileage;
     }
 
-    public Car(String brand, long userId, String model, int year, double tankCapacity, int currentMileage) {
-        this(null, userId, brand, model, year, tankCapacity, currentMileage);
-    }
 
     //геттеры-----------------------------------------------------------------
     public UUID getId() {

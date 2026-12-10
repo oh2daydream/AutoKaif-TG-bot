@@ -2,6 +2,7 @@ package config;
 
 
 import model.Car;
+import model.Maintenance;
 import model.Refueling;
 import org.hibernate.SessionFactory;
 import org.hibernate.cfg.Configuration;
@@ -21,6 +22,7 @@ public class HibernateUtil {
 
         configuration.addAnnotatedClass(Car.class);
         configuration.addAnnotatedClass(Refueling.class);
+        configuration.addAnnotatedClass(Maintenance.class);
 
         return configuration.buildSessionFactory();
     }

@@ -36,4 +36,9 @@ public class InMemoryCarRepository implements CarRepository {
     public List<Car> findAll() {
         return new ArrayList<>(storage.values());
     }
+
+    @Override
+    public void deleteByID(UUID id) {
+        storage.remove(id);
+    }
 }

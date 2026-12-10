@@ -13,4 +13,6 @@ public interface RefuelingRepository {
     List<Refueling> findAll();
 
     List<Refueling> findByCarID(UUID carId);
+
+    void deleteByID(UUID id);
 }
