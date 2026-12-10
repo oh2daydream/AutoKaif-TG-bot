@@ -16,7 +16,9 @@ public class InMemoryMaintenanceRepository implements MaintenanceRepository {
             storage.put(id, maintenance);
         }
     }
-
+    public void deleteByCarId(UUID carId) {
+        storage.values().removeIf(item -> item.getCarId().equals(carId));
+    }
     @Override
     public Maintenance findById(UUID id) {
         return storage.get(id);

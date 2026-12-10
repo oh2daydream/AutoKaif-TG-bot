@@ -29,7 +29,7 @@ public class KeyboardFactory {
             InlineKeyboardButton selectBtn = new InlineKeyboardButton(prefix + (i + 1) + ". " + car.getBrand() + " " + car.getModel());
             selectBtn.setCallbackData("/select " + (i + 1));
 
-            InlineKeyboardButton deleteBtn = new InlineKeyboardButton("🗑 Удалить машину");
+            InlineKeyboardButton deleteBtn = new InlineKeyboardButton("🗑");
             deleteBtn.setCallbackData("/deletecar " + (i + 1));
 
             rows.add(List.of(selectBtn, deleteBtn));

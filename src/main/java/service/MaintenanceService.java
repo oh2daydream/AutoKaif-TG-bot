@@ -100,4 +100,7 @@ public class MaintenanceService {
         }
         repository.deleteByID(maintenanceId);
     }
+    public void deleteAllByCarId(UUID carId) {
+        repository.deleteByCarId(carId);
+    }
 }

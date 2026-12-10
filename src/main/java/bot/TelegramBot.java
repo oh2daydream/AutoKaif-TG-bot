@@ -105,7 +105,7 @@ public class TelegramBot extends TelegramLongPollingBot {
         if ("/history".equals(cmd) || "/deleterefuel".equals(cmd)) {
             return KeyboardFactory.getHistoryInlineKeyboard(botHandler.getActiveCarRefuelings(userId));
         }
-        if ("/to_history".equals(cmd) || ".deletemaintenance".equals(cmd)) {
+        if ("/to_history".equals(cmd) || "/deletemaintenance".equals(cmd)) {
             return KeyboardFactory.getMaintenanceHistoryInlineKeyboard(botHandler.getActiveCarMaintenances(userId));
         }
         return KeyboardFactory.getMainMenuKeyboard();

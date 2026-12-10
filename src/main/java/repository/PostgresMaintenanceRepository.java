@@ -70,4 +70,12 @@ public class PostgresMaintenanceRepository implements MaintenanceRepository {
             }
         });
     }
+    @Override
+    public void deleteByCarId(UUID carId) {
+        sessionFactory.inTransaction(session -> {
+            session.createMutationQuery("DELETE FROM Maintenance m WHERE m.carId = :carId")
+                    .setParameter("carId", carId)
+                    .executeUpdate();
+        });
+    }
 }

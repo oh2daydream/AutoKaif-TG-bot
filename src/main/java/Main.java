@@ -26,10 +26,9 @@ public class Main {
 //        RefuelingRepository refuelingRepository = new InMemoryRefuelingRepository();
 //        MaintenanceRepository maintenanceRepository = new InMemoryMaintenanceRepository();
 
-        CarService carService = new CarService(carRepository);
         RefuelingService refuelingService = new RefuelingService(refuelingRepository);
         MaintenanceService maintenanceService = new MaintenanceService(maintenanceRepository);
-
+        CarService carService = new CarService(carRepository, refuelingService, maintenanceService);
         BotCommandHandler botHandler = new BotCommandHandler(
                 refuelingService,
                 carService,

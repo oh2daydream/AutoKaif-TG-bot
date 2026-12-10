@@ -1,10 +1,7 @@
 package repository;
 
-import model.Maintenance;
 import model.Refueling;
-import org.hibernate.Session;
 import org.hibernate.SessionFactory;
-import org.hibernate.Transaction;
 
 import java.util.List;
 import java.util.UUID;
@@ -45,7 +42,14 @@ public class PostgresRefuelingRepository implements RefuelingRepository {
             return session.createSelectionQuery(hql, Refueling.class).setParameter("carId", carId).getResultList();
         });
     }
-
+    @Override
+    public void deleteByCarId(UUID carId) {
+        sessionFactory.inTransaction(session -> {
+            session.createMutationQuery("DELETE FROM Refueling r WHERE r.carId = :carId")
+                    .setParameter("carId", carId)
+                    .executeUpdate();
+        });
+    }
     @Override
     public void deleteByID(UUID id) {
         sessionFactory.inTransaction(session -> {

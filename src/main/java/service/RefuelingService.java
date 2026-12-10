@@ -241,5 +241,7 @@ public class RefuelingService {
         }
         repository.deleteByID(refuelingId);
     }
-
+    public void deleteAllByCarId(UUID carId) {
+        repository.deleteByCarId(carId);
+    }
 }

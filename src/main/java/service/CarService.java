@@ -10,11 +10,18 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class CarService {
     private final CarRepository carRepository;
-
+    private final RefuelingService refuelingService;
+    private final MaintenanceService maintenanceService;
     private final Map<Long, UUID> userActiveCars = new ConcurrentHashMap<>();
 
-    public CarService(CarRepository carRepository) {
+    public CarService(
+            CarRepository carRepository,
+            RefuelingService refuelingService,
+            MaintenanceService maintenanceService
+    ) {
         this.carRepository = carRepository;
+        this.refuelingService = refuelingService;
+        this.maintenanceService = maintenanceService;
     }
 
     //методы-------------------
@@ -78,6 +85,8 @@ public class CarService {
         if (car == null || car.getUserId() != userId) {
             return;
         }
+        refuelingService.deleteAllByCarId(carId);
+        maintenanceService.deleteAllByCarId(carId);
         carRepository.deleteByID(carId);
         userActiveCars.remove(userId, carId);
     }
