@@ -72,10 +72,10 @@ public class BotCommandHandler {
                         "/car - Карточка текущего активного авто\n" +
                         "/refuel - Записать новую заправку\n" +
                         "/stats - Статистика расхода топлива\n" +
-                        "/history - Журнал чеков заправок\n" +
+                        "/refuel_history - Журнал чеков заправок\n" +
                         "/to_add - Записать ТО\n" +
                         "/to_next - Что и когда обслуживать\n" +
-                        "/to_history - Журнал ТО\n" +
+                        "/service_history - Журнал ТО\n" +
                         "Для отмены текущего действия: /cancel";
             case "/addcar":
                 CarAddHandler carHandler = new CarAddHandler(carService, userId);
@@ -98,7 +98,7 @@ public class BotCommandHandler {
                 return refuelHandler.start(carForRefuel);
             case "/stats":
                 return buildStatsMessage(userId);
-            case "/history":
+            case "/refuel_history":
                 return buildHistoryMessage(userId);
             case "/to_add":
                 Car carForMaintenance = carService.getActiveCar(userId);
@@ -110,12 +110,14 @@ public class BotCommandHandler {
                 return maintenanceHandler.start(carForMaintenance);
             case "/to_next":
                 return buildMaintenanceNextMessage(userId);
-            case "/to_history":
+            case "/service_history":
                 return buildMaintenanceHistoryMessage(userId);
             case "/deletecar":
                 return handleDeleteCar(userId, tokens);
             case "/deleterefuel":
                 return handleDeleteRefuel(userId, tokens);
+            case "/clearhistory":
+                return handleClearHistory(userId);
             case "/deletemaintenance":
                 return handleDeleteMaintenance(userId, tokens);
             default:
@@ -294,6 +296,10 @@ public class BotCommandHandler {
         return activeDialogs.containsKey(userId);
     }
 
+    public boolean isConfirmDialogActive(long userId) {
+        return activeDialogs.get(userId) instanceof ConfirmActionHandler;
+    }
+
     public List<Maintenance> getActiveCarMaintenances(long userId) {
         Car car = carService.getActiveCar(userId);
         return car != null ? maintenanceService.getHistory(car.getId()) : List.of();
@@ -330,8 +336,13 @@ public class BotCommandHandler {
             return "❌ Автомобиля под номером " + index + " нет в гараже. Проверьте список: /garage";
         }
         Car car = cars.get(index - 1);
-        carService.deleteCar(userId, car.getId());
-        return "🗑 Автомобиль удалён: " + car.getBrand() + " " + car.getModel();
+        ConfirmActionHandler confirm = new ConfirmActionHandler(
+                "Удалить автомобиль " + car.getBrand() + " " + car.getModel() + " и всю его историю?",
+                () -> carService.deleteCar(userId, car.getId()),
+                "🗑 Автомобиль " + car.getBrand() + " " + car.getModel() + " удален."
+        );
+        activeDialogs.put(userId, confirm);
+        return confirm.start();
     }
 
     private String handleDeleteRefuel(long userId, String[] tokens) {
@@ -341,14 +352,20 @@ public class BotCommandHandler {
         }
         List<Refueling> list = refuelingService.getAllRefuelingsByCarId(car.getId());
         if (tokens.length < 2 || !tokens[1].matches("\\d+")) {
-            return "⚠️ Укажите номер заправки из /history. Например: /deleterefuel 1";
+            return "⚠️ Укажите номер заправки из /refuel_history. Например: /deleterefuel 1";
         }
         int index = Integer.parseInt(tokens[1]);
         if (index < 1 || index > list.size()) {
-            return "❌ Заправки под номером " + index + " нет. Проверьте список: /history";
+            return "❌ Заправки под номером " + index + " нет. Проверьте список: /refuel_history";
         }
-        refuelingService.deleteRefueling(car.getId(), list.get(index - 1).getId());
-        return "🗑 Заправка удалена.";
+        Refueling target = list.get(index - 1);
+        ConfirmActionHandler confirm = new ConfirmActionHandler(
+                "Удалить чек заправки №" + index + " (" + target.getLiters() + " л)?",
+                () -> refuelingService.deleteRefueling(car.getId(), target.getId()),
+                "🗑 Заправка №" + index + " удалена."
+        );
+        activeDialogs.put(userId, confirm);
+        return confirm.start();
     }
     private String handleDeleteMaintenance(long userId, String[] tokens){
         Car car = carService.getActiveCar(userId);
@@ -357,13 +374,33 @@ public class BotCommandHandler {
         }
         List<Maintenance> list = maintenanceService.getHistory(car.getId());
         if (tokens.length < 2 || !tokens[1].matches("\\d+")) {
-            return "⚠️ Укажите номер ТО из /to_history. Например: /deletemaintenance 1";
+            return "⚠️ Укажите номер ТО из /service_history. Например: /deletemaintenance 1";
         }
         int index = Integer.parseInt(tokens[1]);
         if (index < 1 || index > list.size()) {
-            return "❌ ТО под номером " + index + " нет. Проверьте список: /to_history";
+            return "❌ ТО под номером " + index + " нет. Проверьте список: /service_history";
         }
-        maintenanceService.deleteMaintenance(car.getId(), list.get(index - 1).getId());
-        return "🗑 ТО удалено.";
+        Maintenance target = list.get(index - 1);
+        ConfirmActionHandler confirm = new ConfirmActionHandler(
+                "Удалить запись ТО №" + index + " (" + target.getType().getTitle() + ")?",
+                () -> maintenanceService.deleteMaintenance(car.getId(), target.getId()),
+                "🗑 Запись ТО №" + index + " удалена."
+        );
+        activeDialogs.put(userId, confirm);
+        return confirm.start();
+    }
+
+    private String handleClearHistory(long userId) {
+        Car car = carService.getActiveCar(userId);
+        if (car == null) return "Гараж пуст. Сначала добавьте автомобиль через /addcar";
+        List<Refueling> list = refuelingService.getAllRefuelingsByCarId(car.getId());
+        if (list.isEmpty()) return "Журнал заправок уже пуст.";
+        ConfirmActionHandler confirm = new ConfirmActionHandler(
+                "Очистить ВСЮ историю заправок (" + list.size() + " шт.) для " + car.getBrand() + " " + car.getModel() + "?",
+                () -> refuelingService.clearHistory(car.getId()),
+                "🗑 Вся история заправок удалена."
+        );
+        activeDialogs.put(userId, confirm);
+        return confirm.start();
     }
 }
