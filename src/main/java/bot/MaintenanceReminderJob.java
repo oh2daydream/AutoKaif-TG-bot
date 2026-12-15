@@ -68,10 +68,14 @@ public class MaintenanceReminderJob {
 
 
     public void runOnce() {
-        for (Car car : carService.getAllCars()) {
-            checkCar(car);
+        try {
+            for (Car car : carService.getAllCars()) {
+                checkCar(car);
+            }
+            log.info("Суточная проверка ТО закончена");
+        } catch (Exception e) {
+            log.error("Сбой суточной проверки ТО", e);
         }
-        log.info("Суточная проверка ТО закончена");
     }
 
 

@@ -138,12 +138,7 @@ public class BotCommandHandler {
         if (activeCar != null) {
             return "👋 С возвращением в AutoKaif!\n\n" +
                     "🚗 Активный автомобиль: " + activeCar.getBrand() + " " + activeCar.getModel() +
-                    " (" + activeCar.getCurrentMileage() + " км)\n\n" +
-                    "Доступные действия:\n" +
-                    "/refuel - Записать заправку\n" +
-                    "/stats - Посмотреть расход топлива\n" +
-                    "/garage - Список всех машин\n" +
-                    "/help - Справка";
+                    " (" + activeCar.getCurrentMileage() + " км)\n\n";
         } else {
             return "👋 Привет! Я бот бортового журнала AutoKaif.\n\n" +
                     "Ваш гараж пока пуст. Добавьте свой первый автомобиль через кнопку ниже\n";

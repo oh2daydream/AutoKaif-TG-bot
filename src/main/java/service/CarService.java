@@ -101,7 +101,7 @@ public class CarService {
         if (car == null || car.getUserId() != userId) {
             return;
         }
-        refuelingService.deleteAllByCarId(carId);
+        refuelingService.deleteAllByCarID(carId);
         maintenanceService.deleteAllByCarId(carId);
         carRepository.deleteByID(carId);
         reminderRepository.deleteByCarId(carId);

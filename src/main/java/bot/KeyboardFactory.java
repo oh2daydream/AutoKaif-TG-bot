@@ -119,10 +119,10 @@ public class KeyboardFactory {
         row4.add(refuelHistoryBtn);
 
         InlineKeyboardButton serviceAddBtn = new InlineKeyboardButton("🔧 Записать ТО");
-        serviceAddBtn.setCallbackData("/service_add");
+        serviceAddBtn.setCallbackData("/to_add");
 
         InlineKeyboardButton serviceNextBtn = new InlineKeyboardButton("⏳ Ближайшее ТО");
-        serviceNextBtn.setCallbackData("/service_next");
+        serviceNextBtn.setCallbackData("/to_next");
 
         InlineKeyboardButton serviceHistoryBtn = new InlineKeyboardButton("📋 Журнал ТО");
         serviceHistoryBtn.setCallbackData("/service_history");
@@ -177,6 +177,7 @@ public class KeyboardFactory {
         InlineKeyboardButton noBtn = new InlineKeyboardButton("❌ Отмена");
         noBtn.setCallbackData("/confirm_no");
         InlineKeyboardMarkup markup = new InlineKeyboardMarkup();
+        markup.setKeyboard(List.of(List.of(yesBtn, noBtn)));
         return markup;
     }
 }

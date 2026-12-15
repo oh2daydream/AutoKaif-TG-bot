@@ -68,7 +68,7 @@ public class PostgresRefuelingRepository implements RefuelingRepository {
     @Override
     public void deleteAllByCarID(UUID carId) {
         sessionFactory.inTransaction(session -> {
-            session.createMutationQuery("DELETE FROM Refueling r WHERE r. = :carId")
+            session.createMutationQuery("DELETE FROM Refueling r WHERE r.carId = :carId")
                     .setParameter("carId", carId)
                     .executeUpdate();
         });
