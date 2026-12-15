@@ -17,4 +17,5 @@ public interface RefuelingRepository {
     void deleteByCarId(UUID carId);
 
     void deleteByID(UUID id);
+    void deleteAllByCarID(UUID carId);
 }

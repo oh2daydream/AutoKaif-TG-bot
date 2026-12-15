@@ -97,6 +97,9 @@ public class TelegramBot extends TelegramLongPollingBot {
 
     private InlineKeyboardMarkup resolveInlineKeyboard(long userId, String command) {
         String cmd = command.split("\\s+")[0].toLowerCase();
+        if (botHandler.isConfirmDialogActive(userId)) {
+            return KeyboardFactory.getConfirmKeyboard();
+        }
         if (botHandler.isDialogActive(userId)) {
             return KeyboardFactory.getCancelKeyboard();
             }
@@ -109,10 +112,10 @@ public class TelegramBot extends TelegramLongPollingBot {
                     ? KeyboardFactory.getEmptyGarageKeyboard()
                     : KeyboardFactory.getGarageInlineKeyboard(cars, botHandler.getActiveCar(userId));
         }
-        if ("/history".equals(cmd) || "/deleterefuel".equals(cmd)) {
+        if ("/refuel_history".equals(cmd) || "/deleterefuel".equals(cmd) || "/clearhistory".equals(cmd)) {
             return KeyboardFactory.getHistoryInlineKeyboard(botHandler.getActiveCarRefuelings(userId));
         }
-        if ("/to_history".equals(cmd) || "/deletemaintenance".equals(cmd)) {
+        if ("/service_history".equals(cmd) || "/deletemaintenance".equals(cmd)) {
             return KeyboardFactory.getMaintenanceHistoryInlineKeyboard(botHandler.getActiveCarMaintenances(userId));
         }
         return KeyboardFactory.getMainMenuKeyboard();

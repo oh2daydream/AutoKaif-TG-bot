@@ -36,9 +36,15 @@ public class InMemoryRefuelingRepository implements RefuelingRepository {
 
     @Override
     public void deleteByID(UUID id){ storage.remove(id); }
+
     @Override
     public void deleteByCarId(UUID carId) {
         storage.values().removeIf(item -> item.getCarId().equals(carId));
+    }
+
+    @Override
+    public void deleteAllByCarID(UUID carId) {
+        storage.values().removeIf(r -> r.getCarId().equals(carId)); //лямбда выражение
     }
 }
 

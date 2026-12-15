@@ -247,7 +247,13 @@ public class RefuelingService {
         }
         repository.deleteByID(refuelingId);
     }
-    public void deleteAllByCarId(UUID carId) {
+
+    public void clearHistory(UUID carId) {
+        if (carId != null) {
+            repository.deleteAllByCarID(carId);
+        }
+    }
+    public void deleteAllByCarID(UUID carId) {
         log.info("Чищу все заправки машины {}", carId);
         repository.deleteByCarId(carId);
     }
