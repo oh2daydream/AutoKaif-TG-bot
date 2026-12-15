@@ -5,6 +5,8 @@ import model.FuelStats;
 import model.Maintenance;
 import model.MaintenanceDue;
 import model.Refueling;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import service.CarService;
 import service.MaintenanceService;
 import service.RefuelingService;
@@ -17,6 +19,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 
 public class BotCommandHandler {
+    private static final Logger log = LoggerFactory.getLogger(BotCommandHandler.class);
+
     private final RefuelingService refuelingService;
     private final CarService carService;
     private final MaintenanceService maintenanceService;
@@ -41,6 +45,7 @@ public class BotCommandHandler {
             DialogHandler dialog = activeDialogs.remove(userId);
             if (dialog != null) {
                 dialog.reset();
+                log.info("Пользователь {} отменил текущий сценарий", userId);
                 return "❌ Действие отменено.";
             }
             return "ℹ️ Нет активных действий для отмены.";
@@ -48,6 +53,7 @@ public class BotCommandHandler {
 
         DialogHandler activeDialog = activeDialogs.get(userId);
         if (activeDialog != null) {
+            log.debug("Пользователь {} в диалоге, ввод: {}", userId, message);
             String response = activeDialog.handle(message);
             if (!activeDialog.isActive()) {
                 activeDialogs.remove(userId);
@@ -61,6 +67,7 @@ public class BotCommandHandler {
     private String processCommand(long userId, String command) {
         String[] tokens = command.split("\\s+");
         String mainCommand = tokens[0].toLowerCase();
+        log.debug("Команда от {}: {}", userId, mainCommand);
         switch (mainCommand) {
             case "/start":
                 return handleStart(userId);
@@ -119,6 +126,7 @@ public class BotCommandHandler {
             case "/deletemaintenance":
                 return handleDeleteMaintenance(userId, tokens);
             default:
+                log.warn("Пользователь {} прислал неизвестную команду {}", userId, mainCommand);
                 return "❓ Неизвестная команда. Введите /help для просмотра списка доступных действий.";
         }
     }
@@ -178,6 +186,7 @@ public class BotCommandHandler {
             }
             Car selected = cars.get(index - 1);
             carService.setActiveCar(userId, selected.getId());
+            log.info("Пользователь {} выбрал машину {} ({})", userId, selected.getBrand() + " " + selected.getModel(), selected.getId());
             return "✅ Активным автомобилем выбран: " + selected.getBrand() + " " + selected.getModel() + "!";
         }
         try {
@@ -185,6 +194,7 @@ public class BotCommandHandler {
             for (Car car : cars) {
                 if (car.getId().equals(selectedId)) {
                     carService.setActiveCar(userId, car.getId());
+                    log.info("Пользователь {} выбрал машину {} ({})", userId, car.getBrand() + " " + car.getModel(), car.getId());
                     return "✅ Активным автомобилем выбран: " + car.getBrand() + " " + car.getModel() + "!";
                 }
             }
@@ -199,6 +209,7 @@ public class BotCommandHandler {
         if (activeCar == null) {
             return "Гараж пуст. Сначала зарегистрируйте автомобиль через /addcar";
         }
+        log.info("Пользователь {} смотрит статистику по {} {}", userId, activeCar.getBrand(), activeCar.getModel());
         FuelStats stats = refuelingService.calculateFuelStats(activeCar);
         if (stats == null) {
             return "📊 История заправок для [" + activeCar.getBrand() + " " + activeCar.getModel() + "] пока пуста.\n" +
@@ -242,6 +253,7 @@ public class BotCommandHandler {
         if (activeCar == null) {
             return "Гараж пуст. Сначала зарегистрируйте автомобиль через /addcar";
         }
+        log.info("Пользователь {} открыл журнал заправок по {} {}", userId, activeCar.getBrand(), activeCar.getModel());
         List<Refueling> records = refuelingService.getAllRefuelingsByCarId(activeCar.getId());
         if (records.isEmpty()) {
             return "Журнал заправок автомобиля [" + activeCar.getBrand() + " " + activeCar.getModel() + " ] пуст.";
@@ -331,6 +343,7 @@ public class BotCommandHandler {
         }
         Car car = cars.get(index - 1);
         carService.deleteCar(userId, car.getId());
+        log.info("Пользователь {} удалил машину {} ({})", userId, car.getBrand() + " " + car.getModel(), car.getId());
         return "🗑 Автомобиль удалён: " + car.getBrand() + " " + car.getModel();
     }
 
@@ -348,6 +361,7 @@ public class BotCommandHandler {
             return "❌ Заправки под номером " + index + " нет. Проверьте список: /history";
         }
         refuelingService.deleteRefueling(car.getId(), list.get(index - 1).getId());
+        log.info("Пользователь {} удалил заправку {} по машине {}", userId, list.get(index - 1).getId(), car.getId());
         return "🗑 Заправка удалена.";
     }
     private String handleDeleteMaintenance(long userId, String[] tokens){
@@ -364,6 +378,7 @@ public class BotCommandHandler {
             return "❌ ТО под номером " + index + " нет. Проверьте список: /to_history";
         }
         maintenanceService.deleteMaintenance(car.getId(), list.get(index - 1).getId());
+        log.info("Пользователь {} удалил ТО {} по машине {}", userId, list.get(index - 1).getId(), car.getId());
         return "🗑 ТО удалено.";
     }
 }

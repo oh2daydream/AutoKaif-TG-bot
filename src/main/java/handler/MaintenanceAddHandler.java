@@ -3,6 +3,8 @@ package handler;
 import model.Car;
 import model.MaintenanceDue;
 import model.MaintenanceType;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import service.CarService;
 import service.MaintenanceService;
 
@@ -10,6 +12,8 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
 public class MaintenanceAddHandler implements DialogHandler {
+    private static final Logger log = LoggerFactory.getLogger(MaintenanceAddHandler.class);
+
     private final CarService carService;
     private final MaintenanceService maintenanceService;
     private boolean active = false;
@@ -35,6 +39,7 @@ public class MaintenanceAddHandler implements DialogHandler {
         this.targetCar = activeCar;
         this.active = true;
         this.step = 0;
+        log.info("Внесение ТО для машины {} ({} км)", targetCar.getId(), targetCar.getCurrentMileage());
         return "🔧 Внесение ТО для: " + targetCar.getBrand() + " " + targetCar.getModel() + "\n" +
                 "Шаг 1 из 4: Выберите тип работ (отправьте номер):\n" +
                 typeMenu() +
@@ -51,6 +56,7 @@ public class MaintenanceAddHandler implements DialogHandler {
     }
     public String handle(String input) {
         String message = input.trim();
+        log.debug("MaintenanceAddHandler: шаг {}, ввод: {}", step, message);
         if ("/cancel".equalsIgnoreCase(message)) {
             reset();
             return "❌ Внесение ТО отменено.";
@@ -127,6 +133,8 @@ public class MaintenanceAddHandler implements DialogHandler {
                     int savedMileage = this.mileage;
                     double savedCost = this.cost;
 
+                    log.info("ТО сохранено: машина {}, {} км, {} ₽, тип {}", targetCar.getId(), savedMileage, savedCost, savedTitle);
+
                     reset();
 
                     return String.format("✅ ТО сохранено!\n" +
@@ -135,11 +143,13 @@ public class MaintenanceAddHandler implements DialogHandler {
                                     "• Стоимость: %.2f ₽%s\n",
                             savedTitle, savedMileage, savedCost, formatNext(due)) + "• Заметка: " + note;
                 } catch (IllegalArgumentException e) {
+                    log.error("ТО не сохранилось: тип {}, {} км — {}", type, mileage, e.getMessage(), e);
                     reset();
                     return "⚠️ Не удалось сохранить: " + e.getMessage();
                 }
 
             default:
+                log.warn("Сценарий ТО ушёл в неизвестный шаг {}", step);
                 reset();
                 return "⚠️ Неизвестный шаг. Сценарий сброшен.";
         }

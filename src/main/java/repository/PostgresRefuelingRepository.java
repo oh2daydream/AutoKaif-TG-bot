@@ -2,11 +2,15 @@ package repository;
 
 import model.Refueling;
 import org.hibernate.SessionFactory;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.UUID;
 
 public class PostgresRefuelingRepository implements RefuelingRepository {
+    private static final Logger log = LoggerFactory.getLogger(PostgresRefuelingRepository.class);
+
     private final SessionFactory sessionFactory;
 
     public PostgresRefuelingRepository(SessionFactory sessionFactory) {
@@ -15,6 +19,7 @@ public class PostgresRefuelingRepository implements RefuelingRepository {
 
     @Override
     public void save(Refueling refueling) {
+        log.debug("Refueling.save: {} (машина {}, {} км)", refueling.getId(), refueling.getCarId(), refueling.getMileage());
         sessionFactory.inTransaction(session -> {
             session.merge(refueling);
         });
