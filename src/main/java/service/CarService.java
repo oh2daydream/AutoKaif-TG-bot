@@ -1,26 +1,44 @@
 package service;
 
 import model.Car;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import repository.CarRepository;
+import repository.MaintenanceReminderRepository;
 
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
+
 
 public class CarService {
-    private final CarRepository carRepository;
+    private static final Logger log = LoggerFactory.getLogger(CarService.class);
 
+    private final CarRepository carRepository;
+    private final RefuelingService refuelingService;
+    private final MaintenanceService maintenanceService;
+    private final MaintenanceReminderRepository reminderRepository;
     private final Map<Long, UUID> userActiveCars = new ConcurrentHashMap<>();
 
-    public CarService(CarRepository carRepository) {
+    public CarService(
+            CarRepository carRepository,
+            RefuelingService refuelingService,
+            MaintenanceService maintenanceService,
+            MaintenanceReminderRepository reminderRepository
+    ) {
         this.carRepository = carRepository;
+        this.refuelingService = refuelingService;
+        this.maintenanceService = maintenanceService;
+        this.reminderRepository = reminderRepository;
     }
 
     //методы-------------------
     public Car registerCar(String brand, long userId, String model, int year, double tankCapacity, int currentMileage) {
         Car car = new Car(userId, brand, model, year, tankCapacity, currentMileage);
         Car savedCar = carRepository.save(car);
+        log.info("Машина сохранена: {} {} ({} г.), владелец {}, UUID {}", brand, model, year, userId, savedCar.getId());
         return savedCar;
     }
 
@@ -43,6 +61,7 @@ public class CarService {
         if (activeCarId != null) {
             Car car = carRepository.findById(activeCarId);
             if (car != null) return car;
+            log.warn("У пользователя {} активная машина {} пропала из базы — беру первую", userId, activeCarId);
         }
         List<Car> userCars = getCarsByUserId(userId);
         if (!userCars.isEmpty()) {
@@ -59,6 +78,10 @@ public class CarService {
         boolean updated = car.updateMileage(newMileage);
         if (updated) {
             carRepository.save(car);
+            log.info("Пробег машины {} теперь {} км", carId, newMileage);
+            if (mileageListener!=null){
+                mileageListener.accept(car);
+            }
         }
         return updated;
     }
@@ -78,7 +101,16 @@ public class CarService {
         if (car == null || car.getUserId() != userId) {
             return;
         }
+        refuelingService.deleteAllByCarID(carId);
+        maintenanceService.deleteAllByCarId(carId);
         carRepository.deleteByID(carId);
+        reminderRepository.deleteByCarId(carId);
         userActiveCars.remove(userId, carId);
+        log.info("Машина {} удалена вместе с заправками и ТО", carId);
+    }
+    private Consumer<Car> mileageListener;
+
+    public void setMileageListener(Consumer<Car> listener){
+        this.mileageListener = listener;
     }
 }

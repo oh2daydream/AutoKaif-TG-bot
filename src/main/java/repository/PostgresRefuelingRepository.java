@@ -1,15 +1,16 @@
 package repository;
 
-import model.Maintenance;
 import model.Refueling;
-import org.hibernate.Session;
 import org.hibernate.SessionFactory;
-import org.hibernate.Transaction;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.UUID;
 
 public class PostgresRefuelingRepository implements RefuelingRepository {
+    private static final Logger log = LoggerFactory.getLogger(PostgresRefuelingRepository.class);
+
     private final SessionFactory sessionFactory;
 
     public PostgresRefuelingRepository(SessionFactory sessionFactory) {
@@ -18,6 +19,7 @@ public class PostgresRefuelingRepository implements RefuelingRepository {
 
     @Override
     public void save(Refueling refueling) {
+        log.debug("Refueling.save: {} (машина {}, {} км)", refueling.getId(), refueling.getCarId(), refueling.getMileage());
         sessionFactory.inTransaction(session -> {
             session.merge(refueling);
         });
@@ -45,7 +47,14 @@ public class PostgresRefuelingRepository implements RefuelingRepository {
             return session.createSelectionQuery(hql, Refueling.class).setParameter("carId", carId).getResultList();
         });
     }
-
+    @Override
+    public void deleteByCarId(UUID carId) {
+        sessionFactory.inTransaction(session -> {
+            session.createMutationQuery("DELETE FROM Refueling r WHERE r.carId = :carId")
+                    .setParameter("carId", carId)
+                    .executeUpdate();
+        });
+    }
     @Override
     public void deleteByID(UUID id) {
         sessionFactory.inTransaction(session -> {
@@ -53,6 +62,15 @@ public class PostgresRefuelingRepository implements RefuelingRepository {
             if (refueling != null) {
                 session.remove(refueling);
             }
+        });
+    }
+
+    @Override
+    public void deleteAllByCarID(UUID carId) {
+        sessionFactory.inTransaction(session -> {
+            session.createMutationQuery("DELETE FROM Refueling r WHERE r.carId = :carId")
+                    .setParameter("carId", carId)
+                    .executeUpdate();
         });
     }
 }

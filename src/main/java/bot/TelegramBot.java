@@ -3,6 +3,8 @@ package bot;
 import handler.BotCommandHandler;
 import model.Car;
 import model.Maintenance;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.telegram.telegrambots.bots.TelegramLongPollingBot;
 import org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery;
 import org.telegram.telegrambots.meta.api.methods.commands.SetMyCommands;
@@ -17,6 +19,8 @@ import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 import java.util.List;
 
 public class TelegramBot extends TelegramLongPollingBot {
+    private static final Logger log = LoggerFactory.getLogger(TelegramBot.class);
+
     private final String botUsername;
     private final BotCommandHandler botHandler;
 
@@ -32,8 +36,9 @@ public class TelegramBot extends TelegramLongPollingBot {
         BotCommand command1 = new BotCommand("/help", "Помощь. Список Доступных команд");
         try {
             execute(new SetMyCommands(List.of(command, command1), new BotCommandScopeDefault(), null));
+            log.info("Меню команд обновлено: /start, /help");
         } catch (TelegramApiException e) {
-            System.err.println("⚠️ Не удалось настроить меню команд: " + e.getMessage());
+            log.warn("Меню команд не обновилось: {}", e.getMessage());
         }
     }
 
@@ -54,11 +59,13 @@ public class TelegramBot extends TelegramLongPollingBot {
             userId = update.getCallbackQuery().getFrom().getId();
             userInput = update.getCallbackQuery().getData();
             callbackMessageId = update.getCallbackQuery().getMessage().getMessageId();
+            log.debug("Callback от {}: {}", userId, userInput);
             answerCallBack(update.getCallbackQuery().getId());
         } else if (update.hasMessage() && update.getMessage().hasText()) {
             chatId = update.getMessage().getChatId();
             userId = update.getMessage().getFrom().getId();
             userInput = update.getMessage().getText();
+            log.debug("Сообщение от {}: {}", userId, userInput);
         } else {
             return;
         }
@@ -84,12 +91,15 @@ public class TelegramBot extends TelegramLongPollingBot {
                 execute(message);
             }
         } catch (TelegramApiException e) {
-            System.err.println("❌ Ошибка отправки/обновления сообщения: " + e.getMessage());
+            log.error("Сообщение в чат {} не ушло ({}): {}", chatId, command, e.getMessage(), e);
         }
     }
 
     private InlineKeyboardMarkup resolveInlineKeyboard(long userId, String command) {
         String cmd = command.split("\\s+")[0].toLowerCase();
+        if (botHandler.isConfirmDialogActive(userId)) {
+            return KeyboardFactory.getConfirmKeyboard();
+        }
         if (botHandler.isDialogActive(userId)) {
             return KeyboardFactory.getCancelKeyboard();
             }
@@ -102,10 +112,10 @@ public class TelegramBot extends TelegramLongPollingBot {
                     ? KeyboardFactory.getEmptyGarageKeyboard()
                     : KeyboardFactory.getGarageInlineKeyboard(cars, botHandler.getActiveCar(userId));
         }
-        if ("/history".equals(cmd) || "/deleterefuel".equals(cmd)) {
+        if ("/refuel_history".equals(cmd) || "/deleterefuel".equals(cmd) || "/clearhistory".equals(cmd)) {
             return KeyboardFactory.getHistoryInlineKeyboard(botHandler.getActiveCarRefuelings(userId));
         }
-        if ("/to_history".equals(cmd) || ".deletemaintenance".equals(cmd)) {
+        if ("/service_history".equals(cmd) || "/deletemaintenance".equals(cmd)) {
             return KeyboardFactory.getMaintenanceHistoryInlineKeyboard(botHandler.getActiveCarMaintenances(userId));
         }
         return KeyboardFactory.getMainMenuKeyboard();
@@ -117,6 +127,13 @@ public class TelegramBot extends TelegramLongPollingBot {
         try {
             execute(answer);
         } catch (TelegramApiException ignored) {
+            log.warn("Callback {} не подтвердил: {}", callBackId, ignored.getMessage());
         }
+    }
+    public void sendText(long chatId, String text) throws TelegramApiException{
+        SendMessage message = new SendMessage();
+        message.setChatId(String.valueOf(chatId));
+        message.setText(text);
+        execute(message);
     }
 }

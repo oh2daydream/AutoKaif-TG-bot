@@ -1,6 +1,8 @@
 package service;
 
 import model.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import repository.MaintenanceRepository;
 
 import java.time.LocalDate;
@@ -10,6 +12,8 @@ import java.util.List;
 import java.util.UUID;
 
 public class MaintenanceService {
+    private static final Logger log = LoggerFactory.getLogger(MaintenanceService.class);
+
     private final static int SOON_KM = 1000;
     private final static int SOON_DAYS = 14;
 
@@ -20,6 +24,7 @@ public class MaintenanceService {
     }
 
     public Maintenance add(UUID carId, MaintenanceType type, LocalDate date, int mileage, double cost, String note){
+        log.debug("Сохраняю ТО: машина {}, тип {}, {} км", carId, type, mileage);
         Maintenance maintenance = new Maintenance(
                 carId, type, date, mileage, cost, note);
         repository.save(maintenance);
@@ -75,6 +80,7 @@ public class MaintenanceService {
                 || (dueDate != null && !today.plusDays(SOON_DAYS).isBefore(dueDate));
 
         DueStatus status = overdue ? DueStatus.OVERDUE : soon ? DueStatus.SOON : DueStatus.OK;
+        log.debug("ТО по машине {}: {} — {}, осталось {} км", carId, type, status, kmLeft);
         return new MaintenanceDue(type, dueMileage, dueDate, kmLeft, status);
     }
     public List<MaintenanceDue> getUpcoming(UUID carId, int currentMileage) {
@@ -96,8 +102,13 @@ public class MaintenanceService {
     public void deleteMaintenance(UUID carId, UUID maintenanceId) {
         Maintenance maintenance = repository.findById(maintenanceId);
         if (maintenance == null || !maintenance.getCarId().equals(carId)) {
+            log.warn("ТО {} не найдено или относится к другой машине ({}), удалять нечего", maintenanceId, carId);
             return;
         }
         repository.deleteByID(maintenanceId);
+    }
+    public void deleteAllByCarId(UUID carId) {
+        log.info("Чищу все записи ТО машины {}", carId);
+        repository.deleteByCarId(carId);
     }
 }

@@ -3,12 +3,19 @@ package config;
 
 import model.Car;
 import model.Maintenance;
+import model.MaintenanceReminder;
 import model.Refueling;
 import org.hibernate.SessionFactory;
 import org.hibernate.cfg.Configuration;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class HibernateUtil {
+    private static final Logger log = LoggerFactory.getLogger(HibernateUtil.class);
+
     public static SessionFactory buildSessionFactory(String dbUrl, String dbUser, String dbPassword) {
+        log.info("Поднимаю SessionFactory: {}", dbUrl);
+
         Configuration configuration = new Configuration();
 
         configuration.setProperty("hibernate.connection.driver_class", "org.postgresql.Driver");
@@ -23,7 +30,10 @@ public class HibernateUtil {
         configuration.addAnnotatedClass(Car.class);
         configuration.addAnnotatedClass(Refueling.class);
         configuration.addAnnotatedClass(Maintenance.class);
+        configuration.addAnnotatedClass(MaintenanceReminder.class);
 
-        return configuration.buildSessionFactory();
+        SessionFactory sessionFactory = configuration.buildSessionFactory();
+        log.info("SessionFactory готова, схема БД обновлена");
+        return sessionFactory;
     }
 }

@@ -29,11 +29,12 @@ public class KeyboardFactory {
             InlineKeyboardButton selectBtn = new InlineKeyboardButton(prefix + (i + 1) + ". " + car.getBrand() + " " + car.getModel());
             selectBtn.setCallbackData("/select " + (i + 1));
 
-            InlineKeyboardButton deleteBtn = new InlineKeyboardButton("🗑 Удалить машину");
+            InlineKeyboardButton deleteBtn = new InlineKeyboardButton("🗑");
             deleteBtn.setCallbackData("/deletecar " + (i + 1));
 
             rows.add(List.of(selectBtn, deleteBtn));
         }
+        rows.add(createMenuRow());
         markup.setKeyboard(rows);
         return markup;
     }
@@ -46,9 +47,12 @@ public class KeyboardFactory {
             delBtn.setCallbackData("/deleterefuel " + (i + 1));
             rows.add(List.of(delBtn));
         }
-        InlineKeyboardButton menuBtn = new InlineKeyboardButton("🏠 В меню");
-        menuBtn.setCallbackData("/start");
-        rows.add(List.of(menuBtn));
+        if (!records.isEmpty()) {
+            InlineKeyboardButton delHistoryBtn = new InlineKeyboardButton("🗑 Удалить всю историю заправок");
+            delHistoryBtn.setCallbackData("/clearhistory");
+            rows.add(List.of(delHistoryBtn));
+        }
+        rows.add(createMenuRow());
         markup.setKeyboard(rows);
         return markup;
     }
@@ -107,28 +111,28 @@ public class KeyboardFactory {
         statsBtn.setText("Статистика заправок");
         statsBtn.setCallbackData("/stats");
 
-        InlineKeyboardButton historyBtn = new InlineKeyboardButton();
-        historyBtn.setText("История заправок");
-        historyBtn.setCallbackData("/history");
+        InlineKeyboardButton refuelHistoryBtn = new InlineKeyboardButton();
+        refuelHistoryBtn.setText("История заправок");
+        refuelHistoryBtn.setCallbackData("/refuel_history");
 
         row4.add(statsBtn);
-        row4.add(historyBtn);
+        row4.add(refuelHistoryBtn);
 
-        InlineKeyboardButton toAddBtn = new InlineKeyboardButton("🔧 Записать ТО");
-        toAddBtn.setCallbackData("/to_add");
+        InlineKeyboardButton serviceAddBtn = new InlineKeyboardButton("🔧 Записать ТО");
+        serviceAddBtn.setCallbackData("/to_add");
 
-        InlineKeyboardButton toNextBtn = new InlineKeyboardButton("⏳ Ближайшее ТО");
-        toNextBtn.setCallbackData("/to_next");
+        InlineKeyboardButton serviceNextBtn = new InlineKeyboardButton("⏳ Ближайшее ТО");
+        serviceNextBtn.setCallbackData("/to_next");
 
-        InlineKeyboardButton toHistoryBtn = new InlineKeyboardButton("📋 Журнал ТО");
-        toHistoryBtn.setCallbackData("/to_history");
+        InlineKeyboardButton serviceHistoryBtn = new InlineKeyboardButton("📋 Журнал ТО");
+        serviceHistoryBtn.setCallbackData("/service_history");
 
         keyboard.add(row1);
         keyboard.add(row2);
         keyboard.add(row3);
         keyboard.add(row4);
-        keyboard.add(List.of(toAddBtn, toNextBtn));
-        keyboard.add(List.of(toHistoryBtn));
+        keyboard.add(List.of(serviceAddBtn, serviceNextBtn));
+        keyboard.add(List.of(serviceHistoryBtn));
 
         keyboardMarkup.setKeyboard(keyboard);
         return keyboardMarkup;
@@ -142,9 +146,7 @@ public class KeyboardFactory {
             delBtn.setCallbackData("/deletemaintenance " + (i + 1));
             rows.add(List.of(delBtn));
         }
-        InlineKeyboardButton menuBtn = new InlineKeyboardButton("🏠 В меню");
-        menuBtn.setCallbackData("/start");
-        rows.add(List.of(menuBtn));
+        rows.add(createMenuRow());
         markup.setKeyboard(rows);
         return markup;
     }
@@ -161,5 +163,21 @@ public class KeyboardFactory {
         ReplyKeyboardRemove removeMarkup = new ReplyKeyboardRemove();
         removeMarkup.setRemoveKeyboard(true);
         return removeMarkup;
+    }
+
+    private static List<InlineKeyboardButton> createMenuRow() {
+        InlineKeyboardButton menuBtn = new InlineKeyboardButton("🏠 В меню");
+        menuBtn.setCallbackData("/start");
+        return List.of(menuBtn);
+    }
+
+    public static InlineKeyboardMarkup getConfirmKeyboard() {
+        InlineKeyboardButton yesBtn = new InlineKeyboardButton("✅ Да, удалить");
+        yesBtn.setCallbackData("/confirm_yes");
+        InlineKeyboardButton noBtn = new InlineKeyboardButton("❌ Отмена");
+        noBtn.setCallbackData("/confirm_no");
+        InlineKeyboardMarkup markup = new InlineKeyboardMarkup();
+        markup.setKeyboard(List.of(List.of(yesBtn, noBtn)));
+        return markup;
     }
 }

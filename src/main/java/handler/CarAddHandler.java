@@ -1,11 +1,15 @@
 package handler;
 
 import model.Car;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import service.CarService;
 
 import java.time.Year;
 
 public class CarAddHandler implements DialogHandler {
+    private static final Logger log = LoggerFactory.getLogger(CarAddHandler.class);
+
     private final CarService carService;
     private final long userId;
     private boolean active = false;
@@ -30,6 +34,7 @@ public class CarAddHandler implements DialogHandler {
     public String start() {
         this.active = true;
         this.step = 0;
+        log.info("Пользователь {} начал добавлять автомобиль", userId);
         return "🚗 РЕГИСТРАЦИЯ АВТОМОБИЛЯ\n" +
                 "Шаг 1 из 5: Введите марку автомобиля (например: Volkswagen):";
     }
@@ -46,6 +51,7 @@ public class CarAddHandler implements DialogHandler {
 
     public String handle(String input) {
         String message = input.trim();
+        log.debug("CarAddHandler: пользователь {}, шаг {}, ввод: {}", userId, step, message);
 
         switch (step) {
             case 0:
@@ -110,6 +116,7 @@ public class CarAddHandler implements DialogHandler {
                 }
 
             default:
+                log.warn("Сценарий добавления авто у пользователя {} ушёл в неизвестный шаг {}", userId, step);
                 reset();
                 return "⚠️ Произошла ошибка сценария. Попробуйте снова запустить /addcar.";
         }

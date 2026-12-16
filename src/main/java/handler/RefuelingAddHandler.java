@@ -2,12 +2,16 @@ package handler;
 
 import model.Car;
 import model.Refueling;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import service.CarService;
 import service.RefuelingService;
 
 import java.time.LocalDate;
 
 public class RefuelingAddHandler implements DialogHandler {
+    private static final Logger log = LoggerFactory.getLogger(RefuelingAddHandler.class);
+
     private final CarService carService;
     private final RefuelingService refuelingService;
     private boolean active = false;
@@ -33,6 +37,7 @@ public class RefuelingAddHandler implements DialogHandler {
         this.targetCar = activeCar;
         this.active = true;
         this.step = 0;
+        log.info("Заправка для машины {}: текущий пробег {} км", targetCar.getId(), targetCar.getCurrentMileage());
         return "⛽ Внесение заправки для: " + targetCar.getBrand() + " " + targetCar.getModel() + "\n" +
                 "Текущий пробег авто: " + targetCar.getCurrentMileage() + " км.\n" +
                 "Шаг 1 из 4: Введите пробег на одометре при заправке (км):\n" +
@@ -50,6 +55,7 @@ public class RefuelingAddHandler implements DialogHandler {
 
     public String handle(String input) {
         String message = input.trim();
+        log.debug("RefuelingAddHandler: шаг {}, ввод: {}", step, message);
         if ("/cancel".equalsIgnoreCase(message)) {
             reset();
             return "❌ Внесение заправки отменено.";
@@ -121,6 +127,8 @@ public class RefuelingAddHandler implements DialogHandler {
                     int savedMileage = this.mileage;
                     double savedLiters = this.liters;
                     boolean savedIsFull = this.isFull;
+
+                    log.info("Заправка сохранена: машина {}, {} км, {} л, {} ₽, полный бак: {}", targetCar.getId(), savedMileage, savedLiters, totalCost, savedIsFull);
 
                     reset();
 

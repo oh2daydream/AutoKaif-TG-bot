@@ -3,6 +3,8 @@ package service;
 import model.Car;
 import model.FuelStats;
 import model.Refueling;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import repository.RefuelingRepository;
 
 import java.time.temporal.ChronoUnit;
@@ -11,6 +13,8 @@ import java.util.List;
 import java.util.UUID;
 
 public class RefuelingService {
+
+    private static final Logger log = LoggerFactory.getLogger(RefuelingService.class);
 
     private final RefuelingRepository repository;
 
@@ -231,15 +235,26 @@ public class RefuelingService {
         }
         stats.lastCostPerKm = calculateLastIntervalCostPerKm(car.getId());
         stats.avgCostPerKm = stats.avgConsumption / 100.0 * stats.avgPricePerLiter;
+        log.debug("Статистика по машине {}: чеков {}, средний расход {} л/100 км", carId, records.size(), stats.avgConsumption);
         return stats;
     }
 
     public void deleteRefueling(UUID carId, UUID refuelingId) {
         Refueling refueling = repository.findById(refuelingId);
         if (refueling == null || !refueling.getCarId().equals(carId)) {
+            log.warn("Заправка {} не найдена или относится к другой машине ({}), удалять нечего", refuelingId, carId);
             return;
         }
         repository.deleteByID(refuelingId);
     }
 
+    public void clearHistory(UUID carId) {
+        if (carId != null) {
+            repository.deleteAllByCarID(carId);
+        }
+    }
+    public void deleteAllByCarID(UUID carId) {
+        log.info("Чищу все заправки машины {}", carId);
+        repository.deleteByCarId(carId);
+    }
 }

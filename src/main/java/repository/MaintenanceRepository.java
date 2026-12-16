@@ -13,5 +13,6 @@ public interface MaintenanceRepository {
     List<Maintenance> findByCarId(UUID carId);
     Maintenance findLastByType(UUID carId, MaintenanceType type); // null, если ТО такого типа ещё не было
     void deleteByID(UUID id);
+    void deleteByCarId(UUID carId);
 
 }

@@ -3,11 +3,15 @@ package repository;
 import model.Maintenance;
 import model.MaintenanceType;
 import org.hibernate.SessionFactory;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.UUID;
 
 public class PostgresMaintenanceRepository implements MaintenanceRepository {
+    private static final Logger log = LoggerFactory.getLogger(PostgresMaintenanceRepository.class);
+
     private final SessionFactory sessionFactory;
 
     public PostgresMaintenanceRepository(SessionFactory sessionFactory) {
@@ -16,6 +20,7 @@ public class PostgresMaintenanceRepository implements MaintenanceRepository {
 
     @Override
     public void save(Maintenance maintenance) {
+        log.debug("Maintenance.save: {} (машина {}, тип {})", maintenance.getId(), maintenance.getCarId(), maintenance.getType());
         sessionFactory.inTransaction(session -> {
             session.persist(maintenance);
         });
@@ -63,11 +68,20 @@ public class PostgresMaintenanceRepository implements MaintenanceRepository {
 
     @Override
     public void deleteByID(UUID id) {
+        log.debug("Maintenance.deleteByID: {}", id);
         sessionFactory.inTransaction(session -> {
             Maintenance maintenance = session.get(Maintenance.class, id);
             if (maintenance != null) {
                 session.remove(maintenance);
             }
+        });
+    }
+    @Override
+    public void deleteByCarId(UUID carId) {
+        sessionFactory.inTransaction(session -> {
+            session.createMutationQuery("DELETE FROM Maintenance m WHERE m.carId = :carId")
+                    .setParameter("carId", carId)
+                    .executeUpdate();
         });
     }
 }
